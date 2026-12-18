@@ -26,7 +26,7 @@ async function handleRequest(req: NextRequest) {
 
   const axiosOptions: AxiosRequestConfig = {
     method: req.method,
-    url: `${process.env.EXTERNAL_API_URL}${path}`,
+    url: `${process.env.EXTERNAL_API_URL ?? "http://localhost:3500"}${path}`,
     headers: {
       Authorization: `Bearer ${authToken?.trim()}`,
       ...(isMultipart ? {} : { "Content-Type": contentType }),
