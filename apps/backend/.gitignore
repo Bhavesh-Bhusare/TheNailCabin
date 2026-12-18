@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep only the documented example)
+.env*
+!.env.example
+
+# Archives (never commit bundles of the project, they can contain secrets)
+*.zip
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Runtime data
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage
+coverage/
+
+# Temporary
+tmp/
