@@ -1,20 +1,18 @@
 {
-  // TypeScript is introduced gradually: new code is .ts (run with tsx in
-  // development); existing .js files are type-checked only where a .ts file
-  // imports them. `npm run typecheck` checks everything included here.
+  // The backend is TypeScript, run directly by tsx (locally) and by Vercel's
+  // Express support (production); there is no separate build step.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "allowJs": true,
-    "checkJs": false,
     "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "isolatedModules": true,
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["**/*.ts"],
+  "include": ["src", "scripts", "tests"],
   "exclude": ["node_modules"]
 }

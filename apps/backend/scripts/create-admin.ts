@@ -10,7 +10,7 @@ import "dotenv/config";
 import readline from "node:readline";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-import AdminModel from "../models/Admin.model.js";
+import { AdminModel } from "../src/models/Admin.js";
 import { databaseHost } from "./lib/db-target.js";
 
 const MIN_PASSWORD_LENGTH = 12;
