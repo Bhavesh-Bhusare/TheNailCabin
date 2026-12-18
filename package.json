@@ -20,7 +20,7 @@
     "test": "npm run test --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky",
+    "prepare": "node .husky/install.mjs",
     "seed": "npm run seed -w @nail-cabin/backend --",
     "create-admin": "npm run create-admin -w @nail-cabin/backend --"
   },
