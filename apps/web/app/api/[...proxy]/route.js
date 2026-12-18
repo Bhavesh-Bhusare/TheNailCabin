@@ -54,7 +54,7 @@ async function handleRequest(req) {
 
   try {
     const response = await fetch(
-      `${process.env.EXTERNAL_API_URL ?? "http://localhost:3500"}${pathname}${search}`,
+      `${process.env.EXTERNAL_API_URL ?? "http://127.0.0.1:3500"}${pathname}${search}`,
       { method: req.method, headers, body, cache: "no-store" },
     );
 
