@@ -4,24 +4,32 @@
 //   npm run seed -- --reset   wipe the demo collections first, then add data
 //   npm run seed -- --dry-run show what would be written, write nothing
 //
-// Creates 30 customers, a slot calendar for the past 30 and next 14 days,
-// about 120 bookings across those days and a payment for every completed
-// booking. The data is the same on every run (fixed random seed).
+// Creates the schedule settings, 6 services, 30 customers, ~120 bookings across
+// the past 30 and next 14 days (IST) and payments for completed bookings. The
+// data is the same on every run (fixed random seed). Admin accounts are kept.
 //
 // It refuses to run unless MONGO_URI points at this machine: it can never
 // touch production.
 import "dotenv/config";
 import mongoose from "mongoose";
 import {
-  PAYMENT_MODES,
-  TIMEZONE,
+  addDays,
+  DEFAULT_SCHEDULE,
+  fromMinutes,
+  todayIST,
+  toMinutes,
+  weekdayOf,
+  zonedDateTime,
   type BookingStatus,
   type PaymentMode,
 } from "@nail-cabin/shared";
-import CustomerModel from "../models/Customer.model.js";
-import DailySlotModel from "../models/Slots.model.js";
-import BookingModel from "../models/Bookings.model.js";
-import PaymentModel from "../models/Payments.model.js";
+import { BlockedTimeModel } from "../src/models/BlockedTime.js";
+import { BookingModel } from "../src/models/Booking.js";
+import { CustomerModel } from "../src/models/Customer.js";
+import { PaymentModel } from "../src/models/Payment.js";
+import { ScheduleSettingsModel } from "../src/models/ScheduleSettings.js";
+import { ServiceModel } from "../src/models/Service.js";
+import { newManageToken, newReference } from "../src/services/tokens.js";
 import { databaseHost, isLocalDatabase } from "./lib/db-target.js";
 
 const args = new Set(process.argv.slice(2));
@@ -31,9 +39,8 @@ const DRY_RUN = args.has("--dry-run");
 const PAST_DAYS = 30;
 const FUTURE_DAYS = 14;
 const CUSTOMER_COUNT = 30;
-const OPEN_HOUR = 9;
-const CLOSE_HOUR = 21;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 /* --------------------------- deterministic random -------------------------- */
 
@@ -68,20 +75,6 @@ function shuffle<T>(items: T[]): T[] {
   }
   return items;
 }
-
-/* --------------------------------- dates --------------------------------- */
-
-const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TIMEZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-/** YYYY-MM-DD of an instant, in the studio's time zone. */
-const dateKey = (ms: number) => dateKeyFormatter.format(new Date(ms));
-/** Epoch ms of HH:00 on a YYYY-MM-DD in the studio's time zone (IST, UTC+5:30, no DST). */
-const istTime = (key: string, hour: number) =>
-  Date.parse(`${key}T${String(hour).padStart(2, "0")}:00:00+05:30`);
 
 /* ---------------------------------- data ---------------------------------- */
 
@@ -139,14 +132,50 @@ const LAST_NAMES = [
   "Kapoor",
   "Banerjee",
 ];
-// Service prices (₹) until services become real records in Phase 2.
-const PRICES = [499, 799, 999, 1299, 1499, 1999];
+const SERVICES = [
+  {
+    name: "Gel Polish",
+    description:
+      "Long-lasting, chip-resistant gel polish in a variety of colours",
+    priceFrom: 499,
+    priceTo: 799,
+  },
+  {
+    name: "Nail Extensions",
+    description: "Gel and acrylic extensions for beautiful, long-lasting nails",
+    priceFrom: 1299,
+    priceTo: 1999,
+  },
+  {
+    name: "Creative Nail Art",
+    description: "Custom designs, patterns and artistic details",
+    priceFrom: 799,
+    priceTo: 1499,
+  },
+  {
+    name: "Manicure & Pedicure",
+    description: "Complete hand and foot care",
+    priceFrom: 699,
+    priceTo: 999,
+  },
+  {
+    name: "Nail Treatments",
+    description: "Nourishing treatments for stronger, healthier nails",
+    priceFrom: 399,
+    priceTo: 599,
+  },
+  {
+    name: "Bridal Nails",
+    description: "A full bridal set, designed with you",
+    priceFrom: 2499,
+    priceTo: 3999,
+  },
+];
 const NOTES = [
   "French tips",
-  "Gel extensions",
-  "Bridal set",
-  "Nail art: florals",
-  "Refill",
+  "Bring reference photo",
+  "Allergic to acetone",
+  null,
   null,
   null,
   null,
@@ -180,8 +209,15 @@ async function main() {
     );
   }
 
-  /* customers */
   const now = Date.now();
+  const services = SERVICES.map((s, i) => ({
+    _id: new mongoose.Types.ObjectId(),
+    ...s,
+    isActive: true,
+    sortOrder: i,
+  }));
+
+  /* customers */
   const usedMobiles = new Set<string>();
   const customers = Array.from({ length: CUSTOMER_COUNT }, (_, i) => {
     let mobile: string;
@@ -200,101 +236,132 @@ async function main() {
           ? `${first}.${last}${i}@example.com`.toLowerCase()
           : null,
       isDeleted: false,
-      createdTimestamp: now - (PAST_DAYS + int(5, 120)) * DAY_MS,
+      createdTimestamp: now - (PAST_DAYS + int(5, 120)) * DAY,
     };
   });
-  // A few regulars get most of the bookings, like a real studio.
+  // A few regulars get most bookings, like a real studio.
   const customerWeights: [(typeof customers)[number], number][] = customers.map(
     (c, i) => [c, i < 8 ? 4 : 1],
   );
+  const upcomingPerCustomer = new Map<string, number>();
 
-  /* slot calendar + bookings */
-  const today = dateKey(now);
-  const dailySlots = [];
+  /* bookings + payments over the past 30 and next 14 days */
+  const schedule = DEFAULT_SCHEDULE;
+  const today = todayIST(now);
   const bookings = [];
   const payments = [];
 
   for (let offset = -PAST_DAYS; offset < FUTURE_DAYS; offset++) {
-    const key = dateKey(istTime(today, 12) + offset * DAY_MS);
-    const isPast = offset < 0;
-    const slots = [];
-    for (let h = OPEN_HOUR; h < CLOSE_HOUR; h++) {
-      slots.push({
-        _id: new mongoose.Types.ObjectId(),
-        startTime: `${String(h).padStart(2, "0")}:00`,
-        endTime: `${String(h + 1).padStart(2, "0")}:00`,
-        isAvailable: true,
-      });
-    }
+    const date = addDays(today, offset);
+    const hours = schedule.weeklyHours.find((h) => h.day === weekdayOf(date))!;
+    const starts: string[] = [];
+    for (
+      let m = toMinutes(hours.open);
+      m + schedule.slotMinutes <= toMinutes(hours.close);
+      m += schedule.slotMinutes
+    )
+      starts.push(fromMinutes(m));
 
-    // ~120 bookings over 44 days: busier on weekends, lighter in the future.
-    const weekday = new Date(istTime(key, 12)).getUTCDay();
-    const weekend = weekday === 0 || weekday === 6;
+    const weekend = [0, 6].includes(weekdayOf(date));
+    const isPast = offset < 0;
     const count = isPast
       ? int(weekend ? 3 : 2, weekend ? 6 : 4)
-      : int(0, weekend ? 3 : 2);
+      : int(1, weekend ? 4 : 3);
 
-    const day = {
-      _id: new mongoose.Types.ObjectId(),
-      date: key,
-      slots,
-      isDeleted: false,
-      createdTimestamp: istTime(key, 0) - 7 * DAY_MS,
-    };
-    dailySlots.push(day);
+    for (const startTime of shuffle([...starts]).slice(0, count)) {
+      const startsAt = zonedDateTime(date, startTime);
+      if (
+        !isPast &&
+        startsAt.getTime() < now + schedule.leadTimeMinutes * 60_000
+      )
+        continue;
 
-    for (const slot of shuffle([...slots]).slice(0, count)) {
-      const customer = weighted(customerWeights);
+      let customer = weighted(customerWeights);
       const status: BookingStatus = isPast
         ? weighted<BookingStatus>([
-            ["completed", 80],
+            ["completed", 78],
             ["cancelled", 12],
-            ["confirmed", 8],
+            ["no_show", 4],
+            ["confirmed", 6],
           ])
         : weighted<BookingStatus>([
             ["confirmed", 90],
             ["cancelled", 10],
           ]);
-      const startMs = istTime(key, Number(slot.startTime.slice(0, 2)));
-      const createdTimestamp = Math.min(now, startMs - int(1, 10) * DAY_MS);
+      if (!isPast && status === "confirmed") {
+        // Respect the 2-upcoming-bookings rule.
+        while (
+          (upcomingPerCustomer.get(String(customer._id)) ?? 0) >=
+          schedule.maxActiveBookingsPerMobile
+        )
+          customer = weighted(customerWeights);
+        upcomingPerCustomer.set(
+          String(customer._id),
+          (upcomingPerCustomer.get(String(customer._id)) ?? 0) + 1,
+        );
+      }
 
-      // Today's code never frees a slot (cancel or not), so neither does the seed.
-      slot.isAvailable = false;
-
+      const createdTimestamp = Math.min(
+        now,
+        startsAt.getTime() - int(1, 10) * DAY,
+      );
+      const service = pick(services);
       const booking = {
         _id: new mongoose.Types.ObjectId(),
-        dateId: day._id,
-        slotId: slot._id,
+        reference: newReference(),
         customerId: customer._id,
-        bookingDate: key,
-        startTime: slot.startTime,
-        endTime: slot.endTime,
+        serviceId: service._id,
+        bookingDate: date,
+        startTime,
+        endTime: fromMinutes(toMinutes(startTime) + schedule.slotMinutes),
+        startsAt,
+        seat: 1,
         bookingStatus: status,
+        holdsSlot: status !== "cancelled",
+        manageTokenHash: newManageToken().hash,
+        source: random() < 0.85 ? "online" : "admin",
         notes: pick(NOTES),
+        cancelledBy:
+          status === "cancelled" ? pick(["customer", "admin"] as const) : null,
         isDeleted: false,
         createdTimestamp,
         updatedTimestamp:
-          status === "confirmed" ? null : Math.min(now, startMs + DAY_MS / 24),
+          status === "confirmed"
+            ? null
+            : Math.min(now, startsAt.getTime() + HOUR),
         cancelledTimestamp:
-          status === "cancelled" ? Math.min(now, startMs - DAY_MS / 2) : null,
+          status === "cancelled"
+            ? Math.min(now, startsAt.getTime() - DAY / 2)
+            : null,
       };
       bookings.push(booking);
 
       if (status === "completed") {
-        payments.push({
-          bookingId: booking._id,
-          amount: pick(PRICES),
-          paymentMode: weighted<PaymentMode>([
-            ["upi", 60],
-            ["cash", 30],
-            ["card", 10],
-          ]),
-          paymentStatus: "completed" as const,
-          createdTimestamp: startMs + DAY_MS / 24,
-        });
+        const price =
+          int(service.priceFrom / 100, service.priceTo / 100) * 100 - 1;
+        const split = random() < 0.2; // some pay an advance + balance
+        const parts = split
+          ? [Math.round(price / 2), price - Math.round(price / 2)]
+          : [price];
+        for (const amount of parts) {
+          payments.push({
+            bookingId: booking._id,
+            amount,
+            paymentMode: weighted<PaymentMode>([
+              ["upi", 60],
+              ["cash", 30],
+              ["card", 10],
+            ]),
+            paymentStatus: "completed" as const,
+            createdTimestamp: startsAt.getTime() + HOUR,
+          });
+        }
       }
     }
   }
+
+  // A holiday next week, to show blocked days.
+  const blocked = [{ date: addDays(today, 9), reason: "Studio holiday" }];
 
   const byStatus = bookings.reduce<Record<string, number>>((acc, b) => {
     acc[b.bookingStatus] = (acc[b.bookingStatus] ?? 0) + 1;
@@ -303,34 +370,52 @@ async function main() {
   const revenue = payments.reduce((sum, p) => sum + p.amount, 0);
   console.log(
     [
+      `settings:   09:00-21:00 every day, 60 min slots`,
+      `services:   ${services.length}`,
       `customers:  ${customers.length}`,
-      `days:       ${dailySlots.length} (${dailySlots[0].date} .. ${dailySlots[dailySlots.length - 1].date})`,
-      `bookings:   ${bookings.length} ${JSON.stringify(byStatus)}`,
-      `payments:   ${payments.length} (₹${revenue.toLocaleString("en-IN")}; modes ${PAYMENT_MODES.join("/")})`,
+      `bookings:   ${bookings.length} ${JSON.stringify(byStatus)} (${addDays(today, -PAST_DAYS)} .. ${addDays(today, FUTURE_DAYS - 1)})`,
+      `payments:   ${payments.length} (₹${revenue.toLocaleString("en-IN")})`,
+      `blocked:    ${blocked[0].date} (whole day)`,
     ].join("\n"),
   );
 
   if (DRY_RUN) return;
 
   if (RESET) {
-    await PaymentModel.deleteMany({});
-    await BookingModel.deleteMany({});
-    await DailySlotModel.deleteMany({});
-    await CustomerModel.deleteMany({});
-    await mongoose.connection.db?.collection("rate_limits").deleteMany({});
+    await Promise.all([
+      PaymentModel.deleteMany({}),
+      BookingModel.deleteMany({}),
+      CustomerModel.deleteMany({}),
+      ServiceModel.deleteMany({}),
+      BlockedTimeModel.deleteMany({}),
+      ScheduleSettingsModel.deleteMany({}),
+    ]);
+    const db = mongoose.connection.db!;
+    await db.collection("rate_limits").deleteMany({});
+    if (await db.listCollections({ name: "dailyslots" }).hasNext())
+      await db.dropCollection("dailyslots");
     console.log("Removed the previous demo data.");
   }
 
   // Create indexes first so the seed respects the same unique rules as the app.
   await Promise.all(
-    [CustomerModel, DailySlotModel, BookingModel, PaymentModel].map((m) =>
-      m.init(),
-    ),
+    [
+      CustomerModel,
+      BookingModel,
+      PaymentModel,
+      ServiceModel,
+      BlockedTimeModel,
+      ScheduleSettingsModel,
+    ].map((m) => m.init()),
   );
+  await ScheduleSettingsModel.create({ updatedBy: "seed" });
+  await ServiceModel.insertMany(services);
   await CustomerModel.insertMany(customers);
-  await DailySlotModel.insertMany(dailySlots);
   await BookingModel.insertMany(bookings);
   await PaymentModel.insertMany(payments);
+  await BlockedTimeModel.insertMany(
+    blocked.map((b) => ({ ...b, createdBy: "seed" })),
+  );
   console.log("Seed complete.");
 }
 
