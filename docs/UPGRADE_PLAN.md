@@ -100,6 +100,8 @@ Fixes Top-10 #6 (partly) and audit §3, §11.
 
 Fixes Top-10 #3, #4, #5, #7. Keeps slot-based booking for all days.
 
+> **Status: done (18 Dec 2026), on `development`.** All of 4.2–4.8 implemented and tested. Deviations, for compatibility with existing records and the Admin app: the booking keeps its field names `bookingStatus`, `createdTimestamp`, `updatedTimestamp`, `cancelledTimestamp` (instead of `status`, `createdAt`, `updatedAt`, `cancelledAt`); time helpers are `todayIST`, `zonedDateTime`, `dayRange` in `packages/shared/src/time.ts`. Old endpoints remain as adapters until Phase 3. The migration must be run on production by the owner (see `docs/DEPLOYMENT.md` → Phase 2 go-live).
+
 ### 4.1 Why the current design breaks
 - `DailySlot` documents are created lazily and `date` is not unique → duplicate day docs → double booking (§8).
 - Cancelling never frees the slot (wrong field name + unique index still held) (§8).

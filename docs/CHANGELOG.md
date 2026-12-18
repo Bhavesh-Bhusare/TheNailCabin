@@ -2,6 +2,37 @@
 
 All notable changes to The Nail Cabin, by upgrade phase. See `docs/UPGRADE_PLAN.md`.
 
+## Phase 2: Slot booking engine (18 Dec 2026)
+
+Double booking is now impossible, cancelling frees the slot, and "today" is IST everywhere.
+
+### Booking engine (backend)
+- Slots are **computed** from schedule settings on each request (`GET /api/v1/availability?date=`): 09:00–21:00 every day, 60 min, 2 h minimum notice, up to 60 days ahead. Viewing slots writes nothing.
+- One **partial unique index** (`bookingDate + startTime + seat`, only for bookings that hold their slot) makes double booking impossible, even for simultaneous requests: the loser gets `409 SLOT_TAKEN` "Sorry, this slot was just booked. Please pick another."
+- `POST /api/v1/bookings`: validated (Zod), reCAPTCHA checked for action `create_booking` and our hostname, customer + booking written in one transaction, max 2 upcoming bookings per mobile. Returns a reference (`NC-7K3P9Q`) and a private manage link.
+- Cancel (`holdsSlot: false`, slot free immediately) and reschedule (same booking and reference) for admins and, through the manage link, for customers until 4 h before. The customer page for this arrives in Phase 3.
+- Status rules: `confirmed → completed | cancelled | no_show`; completing needs a payment; no-show only after the start, undoable within 24 h. Several payments per booking; none on cancelled bookings; amounts are whole rupees above 0.
+- Blocked days and time ranges; services list (`GET /api/v1/services`).
+- Today's appointments, dashboard and earnings use IST day and month boundaries; cancelled bookings are no longer in today's list.
+- Old endpoints (`get-available-slots`, `create-booking`) still work on top of the new engine, for open pages during the deploy. Removed in Phase 3.
+
+### Code
+- Backend rewritten in **TypeScript** (`apps/backend/src`), Joi → Zod, mongoose 7 → 9, moment / axios / http-errors / joi removed. `npm audit`: 0 vulnerabilities.
+- `packages/shared` is TypeScript: schemas, IST time helpers, API types shared by all apps.
+- Deploys as zero-config Express on Vercel (`vercel.json` removed).
+- 87 automated tests (51 backend incl. the 10-parallel-bookings race and the migration, 36 shared).
+
+### Data migration
+- `npm run migrate:slots` (`--dry-run`, asks for "yes"): adds the new fields to existing bookings without changing existing ones, stops and lists any old double bookings, swaps the old index for the new ones, creates the schedule settings. `--finalize` keeps `dailyslots` as `dailyslots_legacy`. Rollback note in `docs/DEPLOYMENT.md`.
+- `npm run seed` now creates schedule settings, 6 services, 30 customers, ~120 bookings, payments and a blocked day.
+
+### Public site
+- The booking form uses the new endpoints: booked / unavailable times are shown as such, closed days say why, an error shows a "Try again" button instead of loading forever, today can be booked, and the success screen shows the booking reference. Optional email field.
+- The proxy allow-list has the new public endpoints (availability, services, bookings, manage link).
+
+### Environment variables
+- Backend: `PUBLIC_SITE_URL` (new), `RECAPTCHA_ALLOWED_HOSTNAMES` (optional).
+
 ## Phase 1: Repo, tooling and local setup (18 Dec 2026)
 
 Branch: `upgrade/phase-1-tooling` in the new monorepo `Bhavesh-Bhusare/TheNailCabin`.
