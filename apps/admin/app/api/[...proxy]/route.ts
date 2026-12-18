@@ -4,7 +4,7 @@ import axios, { type AxiosRequestConfig } from "axios";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 
-export async function handleRequest(req: NextRequest, res: NextResponse) {
+async function handleRequest(req: NextRequest) {
   const session = await getServerSession(authOptions);
 
   const authToken = session?.accessToken;
@@ -60,17 +60,17 @@ export async function handleRequest(req: NextRequest, res: NextResponse) {
       headers: responseHeaders,
     });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Unknown proxy error";
-
-    console.error("Proxy Error:", message);
+    // Details stay in the server log; the browser gets a generic message.
+    console.error("Proxy Error:", error);
 
     return NextResponse.json(
       {
-        error: "Failed to fetch data from external API",
-        details: message,
+        error: {
+          status: 502,
+          message: "The API is unavailable. Please try again.",
+        },
       },
-      { status: 500 }
+      { status: 502 }
     );
   }
 }
