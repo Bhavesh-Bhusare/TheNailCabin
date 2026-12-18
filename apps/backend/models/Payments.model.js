@@ -18,7 +18,7 @@ const PaymentSchema = new Schema(
 
     paymentMode: {
       type: String,
-      enum: ["cash", "online"],
+      enum: ["cash", "upi", "card"],
       required: true,
     },
 
@@ -37,5 +37,5 @@ const PaymentSchema = new Schema(
     versionKey: false,
   }
 );
-
-export default mongoose.model("Payment", PaymentSchema);
+const PaymentsModal = mongoose.model("Payment", PaymentSchema);
+export default PaymentsModal;

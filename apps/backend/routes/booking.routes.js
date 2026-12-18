@@ -4,6 +4,8 @@ import {
   createBooking,
   getAllBookings,
   getBookingById,
+  getTodayAppointments,
+  updateBookingStatus,
 } from "../controllers/booking.controller.js";
 import validate from "../middlewares/validate.middleware.js";
 import {
@@ -27,6 +29,10 @@ router.get("/getallbookings", requireAdmin, getAllBookings);
 
 router.get("/getbooking/:bookingId", requireAdmin, getBookingById);
 
+router.get("/get-today-booking", requireAdmin, getTodayAppointments);
+
 router.post("/add-payment", requireAdmin, addPayment);
+
+router.post("/update-status", requireAdmin, updateBookingStatus);
 
 export default router;

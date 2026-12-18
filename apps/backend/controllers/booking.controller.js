@@ -79,7 +79,6 @@ export async function createBooking(req, res, next) {
     next(error);
   }
 }
-
 export async function getAllBookings(req, res, next) {
   try {
     const bookings = await BookingModel.aggregate([
@@ -101,7 +100,18 @@ export async function getAllBookings(req, res, next) {
           as: "payments",
         },
       },
-      { $unwind: "$payments" },
+
+      {
+        $addFields: {
+          payment: { $arrayElemAt: ["$payments", 0] },
+        },
+      },
+
+      {
+        $project: {
+          payments: 0,
+        },
+      },
 
       { $sort: { createdTimestamp: -1 } },
     ]);
@@ -115,6 +125,7 @@ export async function getAllBookings(req, res, next) {
 export async function getBookingById(req, res, next) {
   try {
     const { bookingId } = req.params;
+    console.log(bookingId);
 
     if (!mongoose.Types.ObjectId.isValid(bookingId))
       throw new Error("Invalid booking id");
@@ -140,11 +151,114 @@ export async function getBookingById(req, res, next) {
           as: "payments",
         },
       },
+      {
+        $addFields: {
+          payment: { $arrayElemAt: ["$payments", 0] },
+        },
+      },
+
+      {
+        $project: {
+          payments: 0,
+        },
+      },
     ]);
 
     if (!booking.length) throw new Error("Booking not found");
 
     res.send({ error: false, data: booking[0] });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getTodayAppointments(req, res, next) {
+  try {
+    const m = moment(new Date(), "YYYY-MM-DD", true);
+    const today = m.format("YYYY-MM-DD"); // YYYY-MM-DD
+
+    const appointments = await BookingModel.aggregate([
+      {
+        $match: { bookingDate: today },
+      },
+
+      {
+        $lookup: {
+          from: "customers",
+          localField: "customerId",
+          foreignField: "_id",
+          as: "customer",
+        },
+      },
+      { $unwind: "$customer" },
+      {
+        $project: {
+          _id: 1,
+          bookingDate: 1,
+          startTime: 1,
+          endTime: 1,
+          "customer.customerName": 1,
+          "customer.customerMobile": 1,
+        },
+      },
+      { $sort: { startTime: 1 } },
+    ]);
+
+    res.send({ success: true, data: appointments });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateBookingStatus(req, res, next) {
+  try {
+    const { bookingId, status } = req.body;
+
+    if (!bookingId || !status)
+      throw httpErrors.BadRequest("bookingId and status are required");
+
+    const allowedStatuses = ["confirmed", "cancelled", "completed"];
+    if (!allowedStatuses.includes(status))
+      throw httpErrors.BadRequest("Invalid booking status");
+
+    const booking = await BookingModel.findById(bookingId);
+    if (!booking) throw httpErrors.NotFound("Booking not found");
+
+    if (["cancelled", "completed"].includes(booking.bookingStatus))
+      throw httpErrors.Conflict(`Booking already ${booking.bookingStatus}`);
+
+    // 🟡 If completing → ensure payment exists
+    if (status === "completed") {
+      const payment = await PaymentModel.findOne({
+        bookingId,
+        paymentStatus: "completed",
+      });
+
+      if (!payment)
+        throw httpErrors.BadRequest(
+          "Cannot complete booking without completed payment"
+        );
+    }
+
+    booking.bookingStatus = status;
+    booking.updatedTimestamp = Date.now();
+
+    if (status === "cancelled") {
+      booking.cancelledTimestamp = Date.now();
+
+      // 🔓 Release slot
+      await DailySlotModel.updateOne(
+        { _id: booking.dateId, "slots._id": booking.slotId },
+        { $set: { "slots.$.is_available": true } }
+      );
+    }
+
+    await booking.save();
+
+    res.send({
+      success: true,
+      message: `Booking marked as ${status}`,
+    });
   } catch (error) {
     next(error);
   }
