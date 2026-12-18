@@ -186,12 +186,12 @@ export function EarningsChart() {
 
                   return (
                     <ChartTooltipContent
-                      {...(props as any)}
+                      {...(props as React.ComponentProps<typeof ChartTooltipContent>)}
                       label={format(
                         new Date(props.label as string),
                         "do MMMM yyyy"
                       )}
-                      formatter={(value: number) => `₹${value}`}
+                      formatter={(value) => `₹${value}`}
                     />
                   );
                 }}

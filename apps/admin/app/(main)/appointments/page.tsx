@@ -232,7 +232,7 @@ export default function AppointmentsPage() {
 
 /* ===================== Components ===================== */
 
-function StatCard({ title, value }: { title: string; value: any }) {
+function StatCard({ title, value }: { title: string; value: React.ReactNode }) {
   return (
     <Card className="p-0">
       <CardContent className="p-5">

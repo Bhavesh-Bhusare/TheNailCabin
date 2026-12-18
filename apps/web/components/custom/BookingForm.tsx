@@ -110,7 +110,7 @@ export default function BookingForm() {
 
   React.useEffect(() => {
     form.setValue("timeSlot", "");
-  }, [selectedDate]);
+  }, [selectedDate, form]);
 
   const onSubmit = async (values: BookingFormValues) => {
     try {
