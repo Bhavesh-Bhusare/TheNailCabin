@@ -8,12 +8,28 @@ import { fail } from "@nail-cabin/shared";
  * path or method gets a 404, so admin and internal endpoints are never
  * reachable through this site.
  */
-const ALLOWED_ROUTES = new Set([
-  "POST /api/v1/bookings/get-available-slots",
-  "POST /api/v1/bookings/create-booking",
-]);
+const TOKEN = "[A-Za-z0-9_-]{16,128}";
+const ALLOWED_ROUTES = [
+  ["GET", /^\/api\/v1\/availability$/],
+  ["GET", /^\/api\/v1\/services$/],
+  ["POST", /^\/api\/v1\/bookings$/],
+  ["GET", new RegExp(`^/api/v1/bookings/manage/${TOKEN}$`)],
+  [
+    "POST",
+    new RegExp(`^/api/v1/bookings/manage/${TOKEN}/(cancel|reschedule)$`),
+  ],
+  // Legacy endpoints, for pages loaded before this deploy. Removed in Phase 3.
+  ["POST", /^\/api\/v1\/bookings\/get-available-slots$/],
+  ["POST", /^\/api\/v1\/bookings\/create-booking$/],
+];
 
 const MAX_BODY_BYTES = 100 * 1024;
+
+function isAllowed(method, pathname) {
+  return ALLOWED_ROUTES.some(
+    ([m, pattern]) => m === method && pattern.test(pathname),
+  );
+}
 
 function jsonError(status, message) {
   return NextResponse.json(fail(status, message), { status });
@@ -29,21 +45,25 @@ function visitorIp(req) {
 async function handleRequest(req) {
   const { pathname, search } = new URL(req.url);
 
-  if (!ALLOWED_ROUTES.has(`${req.method} ${pathname}`)) {
+  if (!isAllowed(req.method, pathname)) {
     return jsonError(404, "Not found");
   }
 
-  const contentType = req.headers.get("content-type") || "";
-  if (!contentType.includes("application/json")) {
-    return jsonError(415, "Content-Type must be application/json");
+  const headers = {};
+  let body;
+  if (req.method !== "GET") {
+    body = await req.text();
+    if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
+      return jsonError(413, "Request body too large");
+    }
+    const contentType = req.headers.get("content-type") || "";
+    if (body && !contentType.includes("application/json")) {
+      return jsonError(415, "Content-Type must be application/json");
+    }
+    headers["Content-Type"] = "application/json";
+    if (!body) body = "{}";
   }
 
-  const body = await req.text();
-  if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
-    return jsonError(413, "Request body too large");
-  }
-
-  const headers = { "Content-Type": "application/json" };
   const ip = visitorIp(req);
   const secret = process.env.PROXY_SHARED_SECRET;
   if (ip && secret) {

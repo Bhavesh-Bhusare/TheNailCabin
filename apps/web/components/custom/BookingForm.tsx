@@ -3,19 +3,26 @@
 import * as React from "react";
 import axios from "axios";
 import { format } from "date-fns";
-import { CalendarIcon, Clock } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { useQuery } from "@tanstack/react-query";
+import { CalendarIcon, CheckCircle2, Clock } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import ClipLoader from "react-spinners/ClipLoader";
 import {
   CUSTOMER_NAME,
+  DEFAULT_SCHEDULE,
   INDIAN_MOBILE_REGEX,
   MESSAGES,
+  addDays,
+  formatTime12h,
+  getErrorCode,
   getErrorMessage,
+  todayIST,
   type ApiSuccess,
-  type DailySlots,
+  type Availability,
+  type AvailabilitySlot,
+  type CreateBookingResult,
 } from "@nail-cabin/shared";
 
 import {
@@ -41,111 +48,168 @@ import {
 type BookingFormValues = {
   customerName: string;
   customerMobile: string;
+  customerEmail: string;
   date: Date;
   timeSlot: string;
 };
 
 /* -------------------------------- Utilities -------------------------------- */
 
-const toAmPm = (time: string) => {
-  const [h, m] = time.split(":").map(Number);
-  const hour = h % 12 || 12;
-  const suffix = h < 12 ? "AM" : "PM";
-  return `${hour}:${m.toString().padStart(2, "0")} ${suffix}`;
+/** "yyyy-MM-dd" for a calendar day as the visitor picked it. */
+const toDateKey = (d: Date) => format(d, "yyyy-MM-dd");
+/** Midnight (local) of a "yyyy-MM-dd" key, for the calendar. */
+const fromDateKey = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+const SLOT_LABEL: Record<AvailabilitySlot["status"], string | null> = {
+  available: null,
+  booked: "Booked",
+  blocked: "Unavailable",
+  past: "Unavailable",
 };
 
 /* -------------------------------- Component -------------------------------- */
 
 export default function BookingForm() {
-  const today = new Date();
+  // The studio works in IST, whatever the visitor's own time zone.
+  const firstDay = React.useMemo(() => fromDateKey(todayIST()), []);
+  const lastDay = React.useMemo(
+    () => fromDateKey(addDays(todayIST(), DEFAULT_SCHEDULE.horizonDays)),
+    [],
+  );
 
-  const [dateId, setDateId] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [confirmed, setConfirmed] = React.useState<CreateBookingResult | null>(
+    null,
+  );
+  const queryClient = useQueryClient();
 
   const form = useForm<BookingFormValues>({
     defaultValues: {
       customerName: "",
       customerMobile: "",
-      date: today,
+      customerEmail: "",
+      date: firstDay,
       timeSlot: "",
     },
   });
 
-  const selectedDate = form.watch("date");
+  const selectedDate = useWatch({ control: form.control, name: "date" });
+  const dateKey = selectedDate ? toDateKey(selectedDate) : "";
   const { executeRecaptcha } = useGoogleReCaptcha();
 
-  const { data: slots = [], isLoading } = useQuery({
-    queryKey: ["slots", selectedDate],
+  // Reading slots needs no captcha: it is read-only and rate limited.
+  const {
+    data: day,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["availability", dateKey],
     queryFn: async () => {
-      if (!executeRecaptcha) throw new Error("Captcha not ready");
-
-      const captchaToken = await executeRecaptcha("fetch_slots");
-
-      const res = await axios.post<ApiSuccess<DailySlots>>(
-        "/api/v1/bookings/get-available-slots",
-        {
-          date: format(selectedDate, "yyyy-MM-dd"),
-          captchaToken,
-        },
+      const res = await axios.get<ApiSuccess<Availability>>(
+        "/api/v1/availability",
+        { params: { date: dateKey } },
       );
-
-      setDateId(res.data.data._id);
-      return res.data.data.slots;
+      return res.data.data;
     },
-    enabled: !!selectedDate && !!executeRecaptcha,
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 30,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    enabled: !!dateKey,
+    staleTime: 1000 * 30,
+    refetchOnWindowFocus: true,
+    retry: 1,
   });
 
   React.useEffect(() => {
     form.setValue("timeSlot", "");
-  }, [selectedDate, form]);
+  }, [dateKey, form]);
 
   const onSubmit = async (values: BookingFormValues) => {
     try {
       if (!executeRecaptcha) {
-        toast.error("reCAPTCHA not ready. Please try again.");
+        toast.error("Security check is still loading. Please try again.");
         return;
       }
 
       setIsSubmitting(true);
-
       const captchaToken = await executeRecaptcha("create_booking");
-
       if (!captchaToken) {
         toast.error("Security check failed. Try again.");
         return;
       }
 
-      await axios.post("/api/v1/bookings/create-booking", {
-        customerName: values.customerName,
-        customerMobile: values.customerMobile,
-        date: format(values.date, "yyyy-MM-dd"),
-        dateId,
-        slotId: values.timeSlot,
-        captchaToken,
-      });
+      const res = await axios.post<ApiSuccess<CreateBookingResult>>(
+        "/api/v1/bookings",
+        {
+          name: values.customerName,
+          mobile: values.customerMobile,
+          email: values.customerEmail || undefined,
+          date: toDateKey(values.date),
+          startTime: values.timeSlot,
+          captchaToken,
+        },
+      );
 
-      toast.success("Booking confirmed!");
-
+      const booking = res.data.data;
+      setConfirmed(booking);
+      toast.success(
+        `Booking confirmed! Your reference is ${booking.reference}`,
+      );
       form.reset({
         customerName: "",
         customerMobile: "",
-        date: today,
+        customerEmail: "",
+        date: firstDay,
         timeSlot: "",
       });
+      queryClient.invalidateQueries({ queryKey: ["availability"] });
     } catch (err) {
-      console.error(err);
-      // Show the API's message (e.g. "Slot unavailable"); it is always safe to show.
+      // The API's messages are written for customers; show them as they are.
       const body = axios.isAxiosError(err) ? err.response?.data : undefined;
       toast.error(getErrorMessage(body, "Failed to create booking"));
+      const code = getErrorCode(body);
+      if (code === "SLOT_TAKEN" || code === "SLOT_UNAVAILABLE") {
+        form.setValue("timeSlot", "");
+        refetch();
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (confirmed) {
+    return (
+      <Card className="w-full max-w-2xl mx-auto shadow-lg">
+        <CardContent className="py-10 text-center space-y-4">
+          <CheckCircle2 className="h-12 w-12 mx-auto text-green-600" />
+          <h3 className="text-2xl font-semibold">You&apos;re booked!</h3>
+          <p className="text-muted-foreground">
+            {format(fromDateKey(confirmed.date), "EEEE, d MMMM yyyy")} at{" "}
+            {formatTime12h(confirmed.startTime)}
+          </p>
+          <p>
+            Your booking reference is{" "}
+            <span className="font-mono font-semibold text-lg">
+              {confirmed.reference}
+            </span>
+            . Please keep it for your visit.
+          </p>
+          <Button variant="outline" onClick={() => setConfirmed(null)}>
+            Book another appointment
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const slots = day?.slots ?? [];
+  const noSlotsMessage = day?.closed
+    ? day.reason
+      ? `Closed on this day: ${day.reason}`
+      : "The studio is closed on this day."
+    : "No times left on this day. Please pick another date.";
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-lg">
@@ -206,6 +270,30 @@ export default function BookingForm() {
 
             <FormField
               control={form.control}
+              name="customerEmail"
+              rules={{
+                pattern: {
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                  message: "Please enter a valid email address",
+                },
+              }}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email (optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="email"
+                      placeholder="For your booking confirmation"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="date"
               render={({ field }) => (
                 <FormItem>
@@ -225,7 +313,7 @@ export default function BookingForm() {
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        disabled={(d) => d < new Date()}
+                        disabled={(d) => d < firstDay || d > lastDay}
                       />
                     </PopoverContent>
                   </Popover>
@@ -241,24 +329,64 @@ export default function BookingForm() {
                 <FormItem>
                   <FormLabel>Time Slot</FormLabel>
                   {isLoading ? (
-                    <p>Loading slots...</p>
-                  ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                      {slots.map((slot) => (
-                        <Button
-                          key={slot._id}
-                          type="button"
-                          disabled={!slot.isAvailable}
-                          variant={
-                            field.value === slot._id ? "default" : "outline"
-                          }
-                          onClick={() => field.onChange(slot._id)}
-                        >
-                          <Clock className="h-3 w-3 mr-1" />
-                          {toAmPm(slot.startTime)} - {toAmPm(slot.endTime)}
-                        </Button>
-                      ))}
+                    <p className="text-sm text-muted-foreground">
+                      Loading times...
+                    </p>
+                  ) : isError ? (
+                    <div className="flex items-center gap-3 text-sm">
+                      <span className="text-destructive">
+                        {getErrorMessage(
+                          axios.isAxiosError(error)
+                            ? error.response?.data
+                            : undefined,
+                          "Could not load times.",
+                        )}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => refetch()}
+                      >
+                        Try again
+                      </Button>
                     </div>
+                  ) : slots.some((s) => s.status === "available") ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                      {slots.map((slot) => {
+                        const label = SLOT_LABEL[slot.status];
+                        return (
+                          <Button
+                            key={slot.startTime}
+                            type="button"
+                            disabled={slot.status !== "available"}
+                            title={label ?? undefined}
+                            variant={
+                              field.value === slot.startTime
+                                ? "default"
+                                : "outline"
+                            }
+                            onClick={() => field.onChange(slot.startTime)}
+                            className="flex-col h-auto py-2"
+                          >
+                            <span className="flex items-center">
+                              <Clock className="h-3 w-3 mr-1" />
+                              {formatTime12h(slot.startTime)} -{" "}
+                              {formatTime12h(slot.endTime)}
+                            </span>
+                            {label && (
+                              <span className="text-xs opacity-70">
+                                {label}
+                              </span>
+                            )}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {noSlotsMessage}
+                    </p>
                   )}
                   <FormMessage />
                 </FormItem>
