@@ -32,9 +32,8 @@ cp apps/admin/.env.example   apps/admin/.env.local
 npm run seed                     # demo customers, bookings and payments
 npm run create-admin             # your admin login
 
-npm run dev:backend              # http://localhost:3500
-npm run dev:web                  # http://localhost:3000
-npm run dev:admin                # http://localhost:3001
+npm run dev                      # all three: API :3500, site :3000, admin :3001
+# or one at a time: npm run dev:backend | dev:web | dev:admin
 ```
 
 `npm run seed` and the apps only ever talk to the local database by default; the seed refuses any non-local `MONGO_URI`.
