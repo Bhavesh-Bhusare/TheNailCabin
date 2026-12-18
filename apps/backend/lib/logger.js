@@ -6,7 +6,9 @@ const isTest = process.env.NODE_ENV === "test" || process.env.VITEST === "true";
 // Structured JSON logs on stdout: Vercel collects stdout, so nothing is
 // written to disk. Locally the output is made readable with pino-pretty.
 export const logger = pino({
-  level: process.env.LOG_LEVEL || (isTest ? "silent" : isProduction ? "info" : "debug"),
+  level:
+    process.env.LOG_LEVEL ||
+    (isTest ? "silent" : isProduction ? "info" : "debug"),
   redact: {
     paths: [
       "req.headers.authorization",
@@ -21,5 +23,10 @@ export const logger = pino({
   },
   ...(isProduction || isTest
     ? {}
-    : { transport: { target: "pino-pretty", options: { colorize: true, translateTime: "SYS:HH:MM:ss" } } }),
+    : {
+        transport: {
+          target: "pino-pretty",
+          options: { colorize: true, translateTime: "SYS:HH:MM:ss" },
+        },
+      }),
 });

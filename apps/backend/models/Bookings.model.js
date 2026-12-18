@@ -73,7 +73,7 @@ const BookingSchema = new Schema(
   },
   {
     versionKey: false,
-  }
+  },
 );
 
 BookingSchema.index({ dateId: 1, slotId: 1 }, { unique: true });

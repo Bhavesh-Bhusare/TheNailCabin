@@ -4,13 +4,21 @@
 
 export declare const TIMEZONE: "Asia/Kolkata";
 
-export declare const BOOKING_STATUSES: readonly ["confirmed", "cancelled", "completed"];
+export declare const BOOKING_STATUSES: readonly [
+  "confirmed",
+  "cancelled",
+  "completed",
+];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 export declare const PAYMENT_MODES: readonly ["cash", "upi", "card"];
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
-export declare const PAYMENT_STATUSES: readonly ["pending", "completed", "failed"];
+export declare const PAYMENT_STATUSES: readonly [
+  "pending",
+  "completed",
+  "failed",
+];
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export declare const INDIAN_MOBILE_REGEX: RegExp;
@@ -51,8 +59,15 @@ export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
 export declare function errorCodeForStatus(status: number): ErrorCode;
 export declare function ok<T>(data: T): ApiSuccess<T>;
-export declare function fail(status: number, message: string, code?: string): ApiFailure;
-export declare function getErrorMessage(body: unknown, fallback: string): string;
+export declare function fail(
+  status: number,
+  message: string,
+  code?: string,
+): ApiFailure;
+export declare function getErrorMessage(
+  body: unknown,
+  fallback: string,
+): string;
 
 /* ----------------------------- API payloads ----------------------------- */
 

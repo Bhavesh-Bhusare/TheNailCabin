@@ -33,8 +33,10 @@ const CODE_BY_STATUS = {
 
 /** @param {number} status */
 export function errorCodeForStatus(status) {
-  return CODE_BY_STATUS[/** @type {keyof typeof CODE_BY_STATUS} */ (status)] ??
-    (status >= 500 ? ERROR_CODES.INTERNAL_ERROR : ERROR_CODES.BAD_REQUEST);
+  return (
+    CODE_BY_STATUS[/** @type {keyof typeof CODE_BY_STATUS} */ (status)] ??
+    (status >= 500 ? ERROR_CODES.INTERNAL_ERROR : ERROR_CODES.BAD_REQUEST)
+  );
 }
 
 /**

@@ -10,7 +10,10 @@ export default defineConfig([
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
     rules: {
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_|^next$|^req$|^res$" }],
+      "no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_|^next$|^req$|^res$" },
+      ],
     },
   },
   {
@@ -18,7 +21,10 @@ export default defineConfig([
     extends: [tseslint.configs.recommended],
     rules: {
       "no-unused-vars": "off",
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
     },
   },
 ]);

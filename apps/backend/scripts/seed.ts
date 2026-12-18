@@ -12,7 +12,12 @@
 // touch production.
 import "dotenv/config";
 import mongoose from "mongoose";
-import { PAYMENT_MODES, TIMEZONE, type BookingStatus, type PaymentMode } from "@nail-cabin/shared";
+import {
+  PAYMENT_MODES,
+  TIMEZONE,
+  type BookingStatus,
+  type PaymentMode,
+} from "@nail-cabin/shared";
 import CustomerModel from "../models/Customer.model.js";
 import DailySlotModel from "../models/Slots.model.js";
 import BookingModel from "../models/Bookings.model.js";
@@ -44,8 +49,10 @@ function createRandom(seed: number) {
   };
 }
 const random = createRandom(20261218);
-const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
-const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
+const int = (min: number, max: number) =>
+  min + Math.floor(random() * (max - min + 1));
+const pick = <T>(items: readonly T[]): T =>
+  items[Math.floor(random() * items.length)];
 function weighted<T>(entries: [T, number][]): T {
   let roll = random() * entries.reduce((sum, [, w]) => sum + w, 0);
   for (const [value, weight] of entries) {
@@ -73,43 +80,103 @@ const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
 /** YYYY-MM-DD of an instant, in the studio's time zone. */
 const dateKey = (ms: number) => dateKeyFormatter.format(new Date(ms));
 /** Epoch ms of HH:00 on a YYYY-MM-DD in the studio's time zone (IST, UTC+5:30, no DST). */
-const istTime = (key: string, hour: number) => Date.parse(`${key}T${String(hour).padStart(2, "0")}:00:00+05:30`);
+const istTime = (key: string, hour: number) =>
+  Date.parse(`${key}T${String(hour).padStart(2, "0")}:00:00+05:30`);
 
 /* ---------------------------------- data ---------------------------------- */
 
 const FIRST_NAMES = [
-  "Aanya", "Diya", "Ishita", "Kavya", "Meera", "Nisha", "Pooja", "Riya", "Sneha", "Tanvi",
-  "Ananya", "Priya", "Shreya", "Neha", "Sakshi", "Aditi", "Rhea", "Simran", "Zoya", "Fatima",
-  "Rohan", "Arjun", "Kabir", "Vikram", "Sana", "Isha", "Mitali", "Payal", "Nandini", "Gauri",
+  "Aanya",
+  "Diya",
+  "Ishita",
+  "Kavya",
+  "Meera",
+  "Nisha",
+  "Pooja",
+  "Riya",
+  "Sneha",
+  "Tanvi",
+  "Ananya",
+  "Priya",
+  "Shreya",
+  "Neha",
+  "Sakshi",
+  "Aditi",
+  "Rhea",
+  "Simran",
+  "Zoya",
+  "Fatima",
+  "Rohan",
+  "Arjun",
+  "Kabir",
+  "Vikram",
+  "Sana",
+  "Isha",
+  "Mitali",
+  "Payal",
+  "Nandini",
+  "Gauri",
 ];
 const LAST_NAMES = [
-  "Sharma", "Patel", "Iyer", "Nair", "Kulkarni", "Deshmukh", "Joshi", "Mehta", "Reddy", "Gupta",
-  "Khan", "Singh", "Bhosale", "Pawar", "Shah", "Rao", "Menon", "Chopra", "Kapoor", "Banerjee",
+  "Sharma",
+  "Patel",
+  "Iyer",
+  "Nair",
+  "Kulkarni",
+  "Deshmukh",
+  "Joshi",
+  "Mehta",
+  "Reddy",
+  "Gupta",
+  "Khan",
+  "Singh",
+  "Bhosale",
+  "Pawar",
+  "Shah",
+  "Rao",
+  "Menon",
+  "Chopra",
+  "Kapoor",
+  "Banerjee",
 ];
 // Service prices (₹) until services become real records in Phase 2.
 const PRICES = [499, 799, 999, 1299, 1499, 1999];
-const NOTES = ["French tips", "Gel extensions", "Bridal set", "Nail art: florals", "Refill", null, null, null];
+const NOTES = [
+  "French tips",
+  "Gel extensions",
+  "Bridal set",
+  "Nail art: florals",
+  "Refill",
+  null,
+  null,
+  null,
+];
 
 /* ---------------------------------- main ---------------------------------- */
 
 async function main() {
   const uri = process.env.MONGO_URI;
-  if (!uri) throw new Error("MONGO_URI is not set. Copy apps/backend/.env.example to .env.");
+  if (!uri)
+    throw new Error(
+      "MONGO_URI is not set. Copy apps/backend/.env.example to .env.",
+    );
   const host = databaseHost(uri);
   if (!isLocalDatabase(uri)) {
     throw new Error(
       `Refusing to seed ${host}: seeding only runs against a database on this machine ` +
-        "(localhost / 127.0.0.1). Start one with `docker compose up -d`."
+        "(localhost / 127.0.0.1). Start one with `docker compose up -d`.",
     );
   }
-  console.log(`Target database: ${host}${DRY_RUN ? " (dry run: nothing will be written)" : ""}`);
+  console.log(
+    `Target database: ${host}${DRY_RUN ? " (dry run: nothing will be written)" : ""}`,
+  );
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
 
   const existing = await BookingModel.estimatedDocumentCount();
   if (existing > 0 && !RESET) {
     throw new Error(
-      `The database already has ${existing} bookings. Run \`npm run seed -- --reset\` to replace the demo data.`
+      `The database already has ${existing} bookings. Run \`npm run seed -- --reset\` to replace the demo data.`,
     );
   }
 
@@ -118,7 +185,8 @@ async function main() {
   const usedMobiles = new Set<string>();
   const customers = Array.from({ length: CUSTOMER_COUNT }, (_, i) => {
     let mobile: string;
-    do mobile = `${pick(["9", "8", "7"])}${String(int(0, 999_999_999)).padStart(9, "0")}`;
+    do
+      mobile = `${pick(["9", "8", "7"])}${String(int(0, 999_999_999)).padStart(9, "0")}`;
     while (usedMobiles.has(mobile));
     usedMobiles.add(mobile);
     const first = FIRST_NAMES[i % FIRST_NAMES.length];
@@ -127,13 +195,18 @@ async function main() {
       _id: new mongoose.Types.ObjectId(),
       customerName: `${first} ${last}`,
       customerMobile: mobile,
-      customerEmail: random() < 0.6 ? `${first}.${last}${i}@example.com`.toLowerCase() : null,
+      customerEmail:
+        random() < 0.6
+          ? `${first}.${last}${i}@example.com`.toLowerCase()
+          : null,
       isDeleted: false,
       createdTimestamp: now - (PAST_DAYS + int(5, 120)) * DAY_MS,
     };
   });
   // A few regulars get most of the bookings, like a real studio.
-  const customerWeights: [(typeof customers)[number], number][] = customers.map((c, i) => [c, i < 8 ? 4 : 1]);
+  const customerWeights: [(typeof customers)[number], number][] = customers.map(
+    (c, i) => [c, i < 8 ? 4 : 1],
+  );
 
   /* slot calendar + bookings */
   const today = dateKey(now);
@@ -157,16 +230,31 @@ async function main() {
     // ~120 bookings over 44 days: busier on weekends, lighter in the future.
     const weekday = new Date(istTime(key, 12)).getUTCDay();
     const weekend = weekday === 0 || weekday === 6;
-    const count = isPast ? int(weekend ? 3 : 2, weekend ? 6 : 4) : int(0, weekend ? 3 : 2);
+    const count = isPast
+      ? int(weekend ? 3 : 2, weekend ? 6 : 4)
+      : int(0, weekend ? 3 : 2);
 
-    const day = { _id: new mongoose.Types.ObjectId(), date: key, slots, isDeleted: false, createdTimestamp: istTime(key, 0) - 7 * DAY_MS };
+    const day = {
+      _id: new mongoose.Types.ObjectId(),
+      date: key,
+      slots,
+      isDeleted: false,
+      createdTimestamp: istTime(key, 0) - 7 * DAY_MS,
+    };
     dailySlots.push(day);
 
     for (const slot of shuffle([...slots]).slice(0, count)) {
       const customer = weighted(customerWeights);
       const status: BookingStatus = isPast
-        ? weighted<BookingStatus>([["completed", 80], ["cancelled", 12], ["confirmed", 8]])
-        : weighted<BookingStatus>([["confirmed", 90], ["cancelled", 10]]);
+        ? weighted<BookingStatus>([
+            ["completed", 80],
+            ["cancelled", 12],
+            ["confirmed", 8],
+          ])
+        : weighted<BookingStatus>([
+            ["confirmed", 90],
+            ["cancelled", 10],
+          ]);
       const startMs = istTime(key, Number(slot.startTime.slice(0, 2)));
       const createdTimestamp = Math.min(now, startMs - int(1, 10) * DAY_MS);
 
@@ -185,8 +273,10 @@ async function main() {
         notes: pick(NOTES),
         isDeleted: false,
         createdTimestamp,
-        updatedTimestamp: status === "confirmed" ? null : Math.min(now, startMs + DAY_MS / 24),
-        cancelledTimestamp: status === "cancelled" ? Math.min(now, startMs - DAY_MS / 2) : null,
+        updatedTimestamp:
+          status === "confirmed" ? null : Math.min(now, startMs + DAY_MS / 24),
+        cancelledTimestamp:
+          status === "cancelled" ? Math.min(now, startMs - DAY_MS / 2) : null,
       };
       bookings.push(booking);
 
@@ -194,7 +284,11 @@ async function main() {
         payments.push({
           bookingId: booking._id,
           amount: pick(PRICES),
-          paymentMode: weighted<PaymentMode>([["upi", 60], ["cash", 30], ["card", 10]]),
+          paymentMode: weighted<PaymentMode>([
+            ["upi", 60],
+            ["cash", 30],
+            ["card", 10],
+          ]),
           paymentStatus: "completed" as const,
           createdTimestamp: startMs + DAY_MS / 24,
         });
@@ -213,7 +307,7 @@ async function main() {
       `days:       ${dailySlots.length} (${dailySlots[0].date} .. ${dailySlots[dailySlots.length - 1].date})`,
       `bookings:   ${bookings.length} ${JSON.stringify(byStatus)}`,
       `payments:   ${payments.length} (₹${revenue.toLocaleString("en-IN")}; modes ${PAYMENT_MODES.join("/")})`,
-    ].join("\n")
+    ].join("\n"),
   );
 
   if (DRY_RUN) return;
@@ -228,7 +322,11 @@ async function main() {
   }
 
   // Create indexes first so the seed respects the same unique rules as the app.
-  await Promise.all([CustomerModel, DailySlotModel, BookingModel, PaymentModel].map((m) => m.init()));
+  await Promise.all(
+    [CustomerModel, DailySlotModel, BookingModel, PaymentModel].map((m) =>
+      m.init(),
+    ),
+  );
   await CustomerModel.insertMany(customers);
   await DailySlotModel.insertMany(dailySlots);
   await BookingModel.insertMany(bookings);
@@ -238,7 +336,9 @@ async function main() {
 
 main()
   .catch((error) => {
-    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `Error: ${error instanceof Error ? error.message : String(error)}`,
+    );
     process.exitCode = 1;
   })
   .finally(() => mongoose.disconnect().catch(() => {}));

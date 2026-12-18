@@ -63,7 +63,7 @@ export default function AppointmentDetailsPage() {
     enabled: !!bookingId,
     queryFn: async () => {
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/getbooking/${bookingId}`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/getbooking/${bookingId}`,
       );
       return res.data;
     },
@@ -83,7 +83,7 @@ export default function AppointmentDetailsPage() {
         {
           bookingId,
           status: newStatus,
-        }
+        },
       );
       return newStatus;
     },
@@ -107,7 +107,7 @@ export default function AppointmentDetailsPage() {
           bookingId,
           amount: Number(amount),
           paymentMode: mode,
-        }
+        },
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["booking", bookingId] });
@@ -149,7 +149,7 @@ export default function AppointmentDetailsPage() {
 
           <div
             className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium ${getStatusBadge(
-              booking.bookingStatus
+              booking.bookingStatus,
             )}`}
           >
             {booking.bookingStatus.toUpperCase()}

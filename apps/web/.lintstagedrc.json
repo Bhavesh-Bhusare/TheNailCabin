@@ -1,4 +1,7 @@
 {
-  "*.{js,mjs,cjs,jsx,ts,tsx}": ["eslint --fix --no-warn-ignored", "prettier --write"],
+  "*.{js,mjs,cjs,jsx,ts,tsx}": [
+    "eslint --fix --no-warn-ignored",
+    "prettier --write"
+  ],
   "*.{json,css,md}": "prettier --write --ignore-unknown"
 }

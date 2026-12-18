@@ -36,7 +36,7 @@ const PaymentSchema = new Schema(
   },
   {
     versionKey: false,
-  }
+  },
 );
 const PaymentsModal = mongoose.model("Payment", PaymentSchema);
 export default PaymentsModal;

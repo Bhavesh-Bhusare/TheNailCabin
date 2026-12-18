@@ -38,7 +38,7 @@ export const verifyCaptcha = (token) => {
                   hostname: parsed.hostname,
                   errorCodes: parsed["error-codes"],
                 },
-                "reCAPTCHA verification failed"
+                "reCAPTCHA verification failed",
               );
             }
             resolve(passed);
@@ -46,7 +46,7 @@ export const verifyCaptcha = (token) => {
             resolve(false);
           }
         });
-      }
+      },
     );
 
     req.on("error", (err) => {

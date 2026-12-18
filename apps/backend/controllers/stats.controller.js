@@ -11,13 +11,13 @@ export async function getDashboardStats(req, res, next) {
     const startOfThisMonth = new Date(
       new Date().getFullYear(),
       new Date().getMonth(),
-      1
+      1,
     ).getTime();
 
     const startOfLastMonth = new Date(
       new Date().getFullYear(),
       new Date().getMonth() - 1,
-      1
+      1,
     ).getTime();
 
     const endOfLastMonth = startOfThisMonth;
@@ -93,10 +93,10 @@ export async function getDashboardStats(req, res, next) {
         {
           label: "Monthly Growth",
           value: `${growthPercentage >= 0 ? "+" : ""}${growthPercentage.toFixed(
-            1
+            1,
           )}% (${formatCurrency(thisMonthRevenue)})`,
         },
-      ])
+      ]),
     );
   } catch (error) {
     next(error);

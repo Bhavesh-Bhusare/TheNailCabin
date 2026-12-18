@@ -66,7 +66,7 @@ async function handleRequest(req: NextRequest) {
 
     return NextResponse.json(
       fail(502, "The API is unavailable. Please try again."),
-      { status: 502 }
+      { status: 502 },
     );
   }
 }

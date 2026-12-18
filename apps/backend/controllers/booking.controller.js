@@ -233,7 +233,7 @@ export async function updateBookingStatus(req, res, next) {
 
       if (!payment)
         throw httpErrors.BadRequest(
-          "Cannot complete booking without completed payment"
+          "Cannot complete booking without completed payment",
         );
     }
 
@@ -246,7 +246,7 @@ export async function updateBookingStatus(req, res, next) {
       // 🔓 Release slot
       await DailySlotModel.updateOne(
         { _id: booking.dateId, "slots._id": booking.slotId },
-        { $set: { "slots.$.is_available": true } }
+        { $set: { "slots.$.is_available": true } },
       );
     }
 

@@ -24,7 +24,7 @@ app.use(
       req.headers["request-no-compression"]
         ? false
         : compression.filter(req, res),
-  })
+  }),
 );
 
 // Payloads are small JSON objects; anything larger is rejected with 413.
@@ -42,12 +42,16 @@ app.use(
     logger,
     autoLogging: { ignore: (req) => req.method === "OPTIONS" },
     customLogLevel: (req, res, err) =>
-      err || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
+      err || res.statusCode >= 500
+        ? "error"
+        : res.statusCode >= 400
+          ? "warn"
+          : "info",
     serializers: {
       req: (req) => ({ method: req.method, url: req.url }),
       res: (res) => ({ statusCode: res.statusCode }),
     },
-  })
+  }),
 );
 
 // Routes

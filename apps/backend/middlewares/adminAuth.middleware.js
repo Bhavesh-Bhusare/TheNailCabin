@@ -9,7 +9,10 @@ export async function requireAdmin(req, res, next) {
 
   let decoded;
   try {
-    decoded = jwt.verify(auth.slice("Bearer ".length).trim(), process.env.JWT_SECRET);
+    decoded = jwt.verify(
+      auth.slice("Bearer ".length).trim(),
+      process.env.JWT_SECRET,
+    );
   } catch {
     return next(httpErrors.Unauthorized("Invalid or expired token"));
   }

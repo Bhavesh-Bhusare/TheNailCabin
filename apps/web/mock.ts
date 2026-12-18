@@ -180,7 +180,7 @@ export const generateTimeSlots = (): TimeSlot[] => {
       id: slots.length + 1,
       time: `${formatTime(startHour, startMinute)} - ${formatTime(
         endHour,
-        endMinute
+        endMinute,
       )}`,
       available: true,
     });

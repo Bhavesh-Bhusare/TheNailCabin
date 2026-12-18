@@ -86,7 +86,7 @@ export default function BookingForm() {
         {
           date: format(selectedDate, "yyyy-MM-dd"),
           captchaToken,
-        }
+        },
       );
 
       setDateId(res.data.data._id);
@@ -163,8 +163,14 @@ export default function BookingForm() {
               name="customerName"
               rules={{
                 required: "Name is required",
-                minLength: { value: CUSTOMER_NAME.min, message: MESSAGES.nameLength },
-                maxLength: { value: CUSTOMER_NAME.max, message: MESSAGES.nameLength },
+                minLength: {
+                  value: CUSTOMER_NAME.min,
+                  message: MESSAGES.nameLength,
+                },
+                maxLength: {
+                  value: CUSTOMER_NAME.max,
+                  message: MESSAGES.nameLength,
+                },
               }}
               render={({ field }) => (
                 <FormItem>
@@ -182,7 +188,10 @@ export default function BookingForm() {
               name="customerMobile"
               rules={{
                 required: "Phone number is required",
-                pattern: { value: INDIAN_MOBILE_REGEX, message: MESSAGES.mobileInvalid },
+                pattern: {
+                  value: INDIAN_MOBILE_REGEX,
+                  message: MESSAGES.mobileInvalid,
+                },
               }}
               render={({ field }) => (
                 <FormItem>

@@ -38,7 +38,7 @@ const CustomersSchema = new Schema(
   },
   {
     versionKey: false,
-  }
+  },
 );
 
 CustomersSchema.index({ customerMobile: 1 }, { unique: true });

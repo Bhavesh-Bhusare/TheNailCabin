@@ -13,7 +13,9 @@ describe("response helpers", () => {
       success: false,
       error: { code: "RATE_LIMITED", message: "Slow down", status: 429 },
     });
-    expect(fail(403, "Bot", ERROR_CODES.CAPTCHA_FAILED).error.code).toBe("CAPTCHA_FAILED");
+    expect(fail(403, "Bot", ERROR_CODES.CAPTCHA_FAILED).error.code).toBe(
+      "CAPTCHA_FAILED",
+    );
   });
 
   it("maps unknown statuses to a generic code", () => {
@@ -39,19 +41,33 @@ describe("validation rules", () => {
   it.each(["9876543210", "6000000000"])("accepts %s", (m) => {
     expect(shared.INDIAN_MOBILE_REGEX.test(m)).toBe(true);
   });
-  it.each(["5876543210", "987654321", "98765432100", "+919876543210"])("rejects %s", (m) => {
-    expect(shared.INDIAN_MOBILE_REGEX.test(m)).toBe(false);
-  });
+  it.each(["5876543210", "987654321", "98765432100", "+919876543210"])(
+    "rejects %s",
+    (m) => {
+      expect(shared.INDIAN_MOBILE_REGEX.test(m)).toBe(false);
+    },
+  );
 });
 
 describe("exports match index.d.ts", () => {
   it("exposes exactly the declared runtime values", () => {
     expect(Object.keys(shared).sort()).toEqual(
       [
-        "BOOKING_STATUSES", "CUSTOMER_NAME", "DATE_KEY_REGEX", "ERROR_CODES", "INDIAN_MOBILE_REGEX",
-        "MESSAGES", "OBJECT_ID_REGEX", "PAYMENT_MODES", "PAYMENT_STATUSES", "TIMEZONE",
-        "errorCodeForStatus", "fail", "getErrorMessage", "ok",
-      ].sort()
+        "BOOKING_STATUSES",
+        "CUSTOMER_NAME",
+        "DATE_KEY_REGEX",
+        "ERROR_CODES",
+        "INDIAN_MOBILE_REGEX",
+        "MESSAGES",
+        "OBJECT_ID_REGEX",
+        "PAYMENT_MODES",
+        "PAYMENT_STATUSES",
+        "TIMEZONE",
+        "errorCodeForStatus",
+        "fail",
+        "getErrorMessage",
+        "ok",
+      ].sort(),
     );
   });
 });

@@ -31,7 +31,7 @@ const AdminSchema = new Schema(
       default: Date.now,
     },
   },
-  { versionKey: false }
+  { versionKey: false },
 );
 
 export default mongoose.model("Admin", AdminSchema);

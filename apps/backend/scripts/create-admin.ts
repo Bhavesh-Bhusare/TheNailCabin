@@ -27,7 +27,9 @@ const lines = rl[Symbol.asyncIterator]();
 
 // While muted, characters typed in a terminal are not echoed. readline has no
 // public API for this; _writeToOutput is the documented-by-convention hook.
-type MutableInterface = readline.Interface & { _writeToOutput: (text: string) => void };
+type MutableInterface = readline.Interface & {
+  _writeToOutput: (text: string) => void;
+};
 const output = rl as MutableInterface;
 let muted = false;
 const writeToOutput = output._writeToOutput.bind(rl);
@@ -73,11 +75,15 @@ async function main() {
 
   const password = await askHidden("Password (min 12 chars): ");
   if (password.length < MIN_PASSWORD_LENGTH)
-    throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    throw new Error(
+      `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+    );
   const confirm = await askHidden("Confirm password: ");
   if (password !== confirm) throw new Error("Passwords do not match.");
 
-  const answer = await ask(`Create admin <${email}> on ${host}? Type "yes" to continue: `);
+  const answer = await ask(
+    `Create admin <${email}> on ${host}? Type "yes" to continue: `,
+  );
   if (answer !== "yes") {
     console.log("Aborted. Nothing was written.");
     return;
@@ -106,7 +112,9 @@ main()
     process.exitCode = 0;
   })
   .catch((error) => {
-    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `Error: ${error instanceof Error ? error.message : String(error)}`,
+    );
     process.exitCode = 1;
   })
   .finally(async () => {

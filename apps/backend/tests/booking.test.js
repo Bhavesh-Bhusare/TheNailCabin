@@ -22,7 +22,11 @@ describe("public booking flow", () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.date).toBe(DATE);
     expect(res.body.data.slots).toHaveLength(12);
-    expect(res.body.data.slots[0]).toMatchObject({ startTime: "09:00", endTime: "10:00", isAvailable: true });
+    expect(res.body.data.slots[0]).toMatchObject({
+      startTime: "09:00",
+      endTime: "10:00",
+      isAvailable: true,
+    });
   });
 
   it("books a slot once; a second booking of the same slot gets 409", async () => {
@@ -32,17 +36,32 @@ describe("public booking flow", () => {
       api()
         .post("/api/v1/bookings/create-booking")
         .set("X-Forwarded-For", freshIp())
-        .send({ customerName: "Test Customer", customerMobile: mobile, date: DATE, dateId: day._id, slotId: slot._id, captchaToken: "t" });
+        .send({
+          customerName: "Test Customer",
+          customerMobile: mobile,
+          date: DATE,
+          dateId: day._id,
+          slotId: slot._id,
+          captchaToken: "t",
+        });
 
     const first = await book("9876543210");
     expect(first.status).toBe(201);
-    expect(first.body).toEqual({ success: true, data: { bookingId: expect.any(String) } });
+    expect(first.body).toEqual({
+      success: true,
+      data: { bookingId: expect.any(String) },
+    });
 
     const second = await book("9876543211");
     expect(second.status).toBe(409);
-    expect(second.body.error).toMatchObject({ code: "CONFLICT", message: "Slot unavailable" });
+    expect(second.body.error).toMatchObject({
+      code: "CONFLICT",
+      message: "Slot unavailable",
+    });
 
-    const after = (await getSlots()).body.data.slots.find((s) => s._id === slot._id);
+    const after = (await getSlots()).body.data.slots.find(
+      (s) => s._id === slot._id,
+    );
     expect(after.isAvailable).toBe(false);
   });
 
@@ -50,9 +69,18 @@ describe("public booking flow", () => {
     const res = await api()
       .post("/api/v1/bookings/create-booking")
       .set("X-Forwarded-For", freshIp())
-      .send({ customerName: "Test", customerMobile: "12345", date: DATE, dateId: "a".repeat(24), slotId: "b".repeat(24), captchaToken: "t" });
+      .send({
+        customerName: "Test",
+        customerMobile: "12345",
+        date: DATE,
+        dateId: "a".repeat(24),
+        slotId: "b".repeat(24),
+        captchaToken: "t",
+      });
     expect(res.status).toBe(422);
-    expect(res.body.error.message).toContain("valid 10-digit Indian mobile number");
+    expect(res.body.error.message).toContain(
+      "valid 10-digit Indian mobile number",
+    );
   });
 
   it("answers 403 CAPTCHA_FAILED when the bot check fails", async () => {
@@ -66,20 +94,35 @@ describe("public booking flow", () => {
 describe("admin status changes", () => {
   it("refuses to complete a booking without a payment (400, not a crash)", async () => {
     const { createAdmin, loginToken } = await import("./helpers.js");
-    await createAdmin({ email: "status@example.com", password: "local-test-password-9" });
-    const token = await loginToken("status@example.com", "local-test-password-9");
+    await createAdmin({
+      email: "status@example.com",
+      password: "local-test-password-9",
+    });
+    const token = await loginToken(
+      "status@example.com",
+      "local-test-password-9",
+    );
 
     const day = (await getSlots()).body.data;
     const created = await api()
       .post("/api/v1/bookings/create-booking")
       .set("X-Forwarded-For", freshIp())
-      .send({ customerName: "Pay Later", customerMobile: "9123456780", date: DATE, dateId: day._id, slotId: day.slots[6]._id, captchaToken: "t" });
+      .send({
+        customerName: "Pay Later",
+        customerMobile: "9123456780",
+        date: DATE,
+        dateId: day._id,
+        slotId: day.slots[6]._id,
+        captchaToken: "t",
+      });
 
     const res = await api()
       .post("/api/v1/bookings/update-status")
       .set("Authorization", `Bearer ${token}`)
       .send({ bookingId: created.body.data.bookingId, status: "completed" });
     expect(res.status).toBe(400);
-    expect(res.body.error.message).toBe("Cannot complete booking without completed payment");
+    expect(res.body.error.message).toBe(
+      "Cannot complete booking without completed payment",
+    );
   });
 });

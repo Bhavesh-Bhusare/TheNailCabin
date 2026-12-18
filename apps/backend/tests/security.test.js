@@ -6,7 +6,10 @@ import AdminModel from "../models/Admin.model.js";
 import { api, createAdmin, freshIp, loginToken } from "./helpers.js";
 
 const ADMIN = { email: "owner@example.com", password: "local-test-password-1" };
-const OTHER = { email: "second@example.com", password: "local-test-password-2" };
+const OTHER = {
+  email: "second@example.com",
+  password: "local-test-password-2",
+};
 const GENERIC_500 = "Something went wrong. Please try again later.";
 
 beforeAll(async () => {
@@ -16,7 +19,9 @@ beforeAll(async () => {
 
 describe("admin registration is gone", () => {
   it("POST /admin/register -> 404 without echoing the URL", async () => {
-    const res = await api().post("/api/v1/admin/register").send({ name: "x", email: "e@x.com", password: "p" });
+    const res = await api()
+      .post("/api/v1/admin/register")
+      .send({ name: "x", email: "e@x.com", password: "p" });
     expect(res.status).toBe(404);
     expect(res.text).not.toContain("/admin/register");
   });
@@ -27,7 +32,10 @@ describe("login input validation (NoSQL operator injection)", () => {
     [{ email: { $ne: null }, password: "x" }],
     [{ email: ADMIN.email, password: { $gt: "" } }],
   ])("rejects %j with 422", async (body) => {
-    const res = await api().post("/api/v1/admin/login").set("X-Forwarded-For", freshIp()).send(body);
+    const res = await api()
+      .post("/api/v1/admin/login")
+      .set("X-Forwarded-For", freshIp())
+      .send(body);
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
@@ -48,20 +56,29 @@ describe("login and admin auth", () => {
 
   it("accepts the token on admin routes; rejects a missing or bad token", async () => {
     const token = await loginToken(OTHER.email, OTHER.password);
-    const ok = await api().get("/api/v1/admin/stats/dashboard").set("Authorization", `Bearer ${token}`);
+    const ok = await api()
+      .get("/api/v1/admin/stats/dashboard")
+      .set("Authorization", `Bearer ${token}`);
     expect(ok.status).toBe(200);
 
     expect((await api().get("/api/v1/admin/stats/dashboard")).status).toBe(401);
-    const bad = await api().get("/api/v1/admin/stats/dashboard").set("Authorization", "Bearer not-a-jwt");
+    const bad = await api()
+      .get("/api/v1/admin/stats/dashboard")
+      .set("Authorization", "Bearer not-a-jwt");
     expect(bad.status).toBe(401);
   });
 
   it("rejects the token of an admin who has been deactivated", async () => {
-    const creds = { email: "leaver@example.com", password: "local-test-password-3" };
+    const creds = {
+      email: "leaver@example.com",
+      password: "local-test-password-3",
+    };
     const admin = await createAdmin(creds);
     const token = await loginToken(creds.email, creds.password);
     await AdminModel.updateOne({ _id: admin._id }, { isActive: false });
-    const res = await api().get("/api/v1/admin/stats/dashboard").set("Authorization", `Bearer ${token}`);
+    const res = await api()
+      .get("/api/v1/admin/stats/dashboard")
+      .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(401);
   });
 });
@@ -69,7 +86,9 @@ describe("login and admin auth", () => {
 describe("error responses", () => {
   it("hides internal error details behind a generic 500", async () => {
     const token = await loginToken(OTHER.email, OTHER.password);
-    const spy = vi.spyOn(BookingModel, "aggregate").mockRejectedValueOnce(new Error("secret driver detail"));
+    const spy = vi
+      .spyOn(BookingModel, "aggregate")
+      .mockRejectedValueOnce(new Error("secret driver detail"));
     const res = await api()
       .get(`/api/v1/bookings/getbooking/${new mongoose.Types.ObjectId()}`)
       .set("Authorization", `Bearer ${token}`);
@@ -84,7 +103,9 @@ describe("error responses", () => {
 
   it("returns 400 (not 500) for an invalid booking id", async () => {
     const token = await loginToken(OTHER.email, OTHER.password);
-    const res = await api().get("/api/v1/bookings/getbooking/not-an-id").set("Authorization", `Bearer ${token}`);
+    const res = await api()
+      .get("/api/v1/bookings/getbooking/not-an-id")
+      .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(400);
     expect(res.body.error.message).toBe("Invalid booking id");
   });

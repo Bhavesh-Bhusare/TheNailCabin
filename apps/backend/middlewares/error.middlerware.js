@@ -12,7 +12,8 @@ export function notFoundHandler(req, res, next) {
 export function commonErrorHandler(err, req, res, next) {
   if (err?.isJoi === true) err.status = HttpStatusCode.UnprocessableEntity;
 
-  const status = err?.status || err?.statusCode || HttpStatusCode.InternalServerError;
+  const status =
+    err?.status || err?.statusCode || HttpStatusCode.InternalServerError;
   const isServerError = status >= 500;
 
   if (isServerError) {
@@ -24,7 +25,8 @@ export function commonErrorHandler(err, req, res, next) {
   // 5xx messages may contain internals (driver errors, stack info): hide them.
   let message = err?.message;
   if (isServerError) message = GENERIC_SERVER_ERROR;
-  else if (err?.expose === false) message = "The request could not be processed.";
+  else if (err?.expose === false)
+    message = "The request could not be processed.";
 
   if (res.headersSent) return next(err);
 
