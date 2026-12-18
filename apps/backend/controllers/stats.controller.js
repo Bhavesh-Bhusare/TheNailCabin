@@ -1,6 +1,5 @@
 import CustomerModel from "../models/Customer.model.js";
 import PaymentsModal from "../models/Payments.model.js";
-import BookingModel from "../models/Bookings.model.js";
 import { ok } from "@nail-cabin/shared";
 
 export async function getDashboardStats(req, res, next) {

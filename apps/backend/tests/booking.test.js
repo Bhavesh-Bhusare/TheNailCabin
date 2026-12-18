@@ -62,3 +62,24 @@ describe("public booking flow", () => {
     expect(res.body.error.code).toBe("CAPTCHA_FAILED");
   });
 });
+
+describe("admin status changes", () => {
+  it("refuses to complete a booking without a payment (400, not a crash)", async () => {
+    const { createAdmin, loginToken } = await import("./helpers.js");
+    await createAdmin({ email: "status@example.com", password: "local-test-password-9" });
+    const token = await loginToken("status@example.com", "local-test-password-9");
+
+    const day = (await getSlots()).body.data;
+    const created = await api()
+      .post("/api/v1/bookings/create-booking")
+      .set("X-Forwarded-For", freshIp())
+      .send({ customerName: "Pay Later", customerMobile: "9123456780", date: DATE, dateId: day._id, slotId: day.slots[6]._id, captchaToken: "t" });
+
+    const res = await api()
+      .post("/api/v1/bookings/update-status")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ bookingId: created.body.data.bookingId, status: "completed" });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toBe("Cannot complete booking without completed payment");
+  });
+});

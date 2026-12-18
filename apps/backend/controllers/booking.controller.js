@@ -5,6 +5,7 @@ import { HttpStatusCode } from "axios";
 
 import DailySlotModel from "../models/Slots.model.js";
 import BookingModel from "../models/Bookings.model.js";
+import PaymentModel from "../models/Payments.model.js";
 import { findOrCreateCustomer } from "../services/customer.service.js";
 import { verifyCaptcha } from "../services/captcha.service.js";
 import { BOOKING_STATUSES, ok } from "@nail-cabin/shared";
