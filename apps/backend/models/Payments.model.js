@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { PAYMENT_MODES, PAYMENT_STATUSES } from "@nail-cabin/shared";
 const { Schema } = mongoose;
 
 const PaymentSchema = new Schema(
@@ -18,13 +19,13 @@ const PaymentSchema = new Schema(
 
     paymentMode: {
       type: String,
-      enum: ["cash", "upi", "card"],
+      enum: [...PAYMENT_MODES],
       required: true,
     },
 
     paymentStatus: {
       type: String,
-      enum: ["pending", "completed", "failed"],
+      enum: [...PAYMENT_STATUSES],
       default: "completed",
     },
 
@@ -35,7 +36,7 @@ const PaymentSchema = new Schema(
   },
   {
     versionKey: false,
-  }
+  },
 );
 const PaymentsModal = mongoose.model("Payment", PaymentSchema);
 export default PaymentsModal;

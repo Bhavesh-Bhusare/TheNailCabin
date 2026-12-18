@@ -21,7 +21,7 @@ export const authOptions: NextAuthOptions = {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(credentials),
-            }
+            },
           );
 
           const result = await res.json();
@@ -35,7 +35,8 @@ export const authOptions: NextAuthOptions = {
           }
 
           return {
-            id: payload.admin._id,
+            // The API sends `id`; `_id` is kept for responses from older deploys.
+            id: payload.admin.id ?? payload.admin._id,
             name: payload.admin.name,
             email: payload.admin.email,
             accessToken: payload.token,

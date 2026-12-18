@@ -28,7 +28,7 @@ export function UpcomingAppointments() {
     queryKey: ["today-bookings"],
     queryFn: async () => {
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/get-today-booking`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/get-today-booking`,
       );
       return res.data;
     },
@@ -87,7 +87,7 @@ export function UpcomingAppointments() {
               <span className="text-sm">
                 {format(
                   parse(booking.startTime, "HH:mm", new Date()),
-                  "hh:mm a"
+                  "hh:mm a",
                 )}{" "}
                 –{" "}
                 {format(parse(booking.endTime, "HH:mm", new Date()), "hh:mm a")}

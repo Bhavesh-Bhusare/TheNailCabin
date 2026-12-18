@@ -47,7 +47,7 @@ export function AppSidebar() {
                         // Hover & Active — identical look
                         "hover:bg-(--sidebar-active-bg) hover:text-sidebar-primary",
                         isActive &&
-                          "bg-(--sidebar-active-bg) text-sidebar-primary font-medium"
+                          "bg-(--sidebar-active-bg) text-sidebar-primary font-medium",
                       )}
                     >
                       <Link

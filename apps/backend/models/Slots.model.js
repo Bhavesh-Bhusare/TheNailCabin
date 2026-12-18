@@ -48,7 +48,7 @@ const DailySlotSchema = new Schema(
   },
   {
     versionKey: false,
-  }
+  },
 );
 
 const DailySlotModel = mongoose.model("DailySlot", DailySlotSchema);

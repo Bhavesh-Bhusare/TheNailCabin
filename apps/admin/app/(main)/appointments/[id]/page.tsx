@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { format, parse } from "date-fns";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,9 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import { getStatusBadge } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -57,14 +55,15 @@ export default function AppointmentDetailsPage() {
 
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("cash");
-  const [status, setStatus] = useState("");
+  // The admin's pick in the dropdown; until they change it, show the saved status.
+  const [selectedStatus, setStatus] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery<ApiResponse>({
     queryKey: ["booking", bookingId],
     enabled: !!bookingId,
     queryFn: async () => {
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/getbooking/${bookingId}`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/getbooking/${bookingId}`,
       );
       return res.data;
     },
@@ -75,10 +74,7 @@ export default function AppointmentDetailsPage() {
   });
 
   const booking = data?.data;
-
-  useEffect(() => {
-    if (booking?.bookingStatus) setStatus(booking.bookingStatus);
-  }, [booking]);
+  const status = selectedStatus ?? booking?.bookingStatus ?? "";
 
   const statusMutation = useMutation({
     mutationFn: async (newStatus: string) => {
@@ -87,7 +83,7 @@ export default function AppointmentDetailsPage() {
         {
           bookingId,
           status: newStatus,
-        }
+        },
       );
       return newStatus;
     },
@@ -111,7 +107,7 @@ export default function AppointmentDetailsPage() {
           bookingId,
           amount: Number(amount),
           paymentMode: mode,
-        }
+        },
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["booking", bookingId] });
@@ -153,7 +149,7 @@ export default function AppointmentDetailsPage() {
 
           <div
             className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium ${getStatusBadge(
-              booking.bookingStatus
+              booking.bookingStatus,
             )}`}
           >
             {booking.bookingStatus.toUpperCase()}
@@ -260,7 +256,7 @@ export default function AppointmentDetailsPage() {
   );
 }
 
-function Info({ label, value }: { label: string; value: any }) {
+function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="text-muted-foreground text-xs">{label}</p>

@@ -46,7 +46,7 @@ export default function CustomersPage() {
     queryKey: ["customers"],
     queryFn: async (): Promise<ApiResponse> => {
       const res = await axios.get<ApiResponse>(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/customers/get-all-customers`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/customers/get-all-customers`,
       );
       return res.data;
     },
@@ -61,13 +61,13 @@ export default function CustomersPage() {
   const total = customers.length;
   const totalRevenue = customers.reduce<number>(
     (sum, c) => sum + c.totalRevenue,
-    0
+    0,
   );
   const highValueCustomers = customers.filter(
-    (c) => c.totalRevenue >= 1000
+    (c) => c.totalRevenue >= 1000,
   ).length;
   const frequentCustomers = customers.filter(
-    (c) => c.totalBookings >= 3
+    (c) => c.totalBookings >= 3,
   ).length;
 
   /* ---------- Table ---------- */
@@ -109,7 +109,7 @@ export default function CustomersPage() {
         ),
       },
     ],
-    [router]
+    [router],
   );
 
   const table = useReactTable<Customer>({

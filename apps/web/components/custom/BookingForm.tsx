@@ -9,6 +9,14 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import ClipLoader from "react-spinners/ClipLoader";
+import {
+  CUSTOMER_NAME,
+  INDIAN_MOBILE_REGEX,
+  MESSAGES,
+  getErrorMessage,
+  type ApiSuccess,
+  type DailySlots,
+} from "@nail-cabin/shared";
 
 import {
   Form,
@@ -35,22 +43,6 @@ type BookingFormValues = {
   customerMobile: string;
   date: Date;
   timeSlot: string;
-};
-
-type Slot = {
-  _id: string;
-  startTime: string;
-  endTime: string;
-  isAvailable: boolean;
-};
-
-type SlotResponse = {
-  success: boolean;
-  data: {
-    _id: string;
-    date: string;
-    slots: Slot[];
-  };
 };
 
 /* -------------------------------- Utilities -------------------------------- */
@@ -89,12 +81,12 @@ export default function BookingForm() {
 
       const captchaToken = await executeRecaptcha("fetch_slots");
 
-      const res = await axios.post<SlotResponse>(
+      const res = await axios.post<ApiSuccess<DailySlots>>(
         "/api/v1/bookings/get-available-slots",
         {
           date: format(selectedDate, "yyyy-MM-dd"),
           captchaToken,
-        }
+        },
       );
 
       setDateId(res.data.data._id);
@@ -110,7 +102,7 @@ export default function BookingForm() {
 
   React.useEffect(() => {
     form.setValue("timeSlot", "");
-  }, [selectedDate]);
+  }, [selectedDate, form]);
 
   const onSubmit = async (values: BookingFormValues) => {
     try {
@@ -147,7 +139,9 @@ export default function BookingForm() {
       });
     } catch (err) {
       console.error(err);
-      toast.error("Failed to create booking");
+      // Show the API's message (e.g. "Slot unavailable"); it is always safe to show.
+      const body = axios.isAxiosError(err) ? err.response?.data : undefined;
+      toast.error(getErrorMessage(body, "Failed to create booking"));
     } finally {
       setIsSubmitting(false);
     }
@@ -167,7 +161,17 @@ export default function BookingForm() {
             <FormField
               control={form.control}
               name="customerName"
-              rules={{ required: "Name is required" }}
+              rules={{
+                required: "Name is required",
+                minLength: {
+                  value: CUSTOMER_NAME.min,
+                  message: MESSAGES.nameLength,
+                },
+                maxLength: {
+                  value: CUSTOMER_NAME.max,
+                  message: MESSAGES.nameLength,
+                },
+              }}
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Full Name</FormLabel>
@@ -182,7 +186,13 @@ export default function BookingForm() {
             <FormField
               control={form.control}
               name="customerMobile"
-              rules={{ required: "Phone number is required" }}
+              rules={{
+                required: "Phone number is required",
+                pattern: {
+                  value: INDIAN_MOBILE_REGEX,
+                  message: MESSAGES.mobileInvalid,
+                },
+              }}
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Phone</FormLabel>

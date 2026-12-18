@@ -6,7 +6,7 @@ export function generateToken(admin) {
   return jwt.sign(
     { adminId: admin._id, email: admin.email },
     process.env.JWT_SECRET,
-    { expiresIn: expiresInSeconds }
+    { expiresIn: expiresInSeconds },
   );
 }
 

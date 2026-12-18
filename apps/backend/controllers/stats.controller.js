@@ -1,6 +1,6 @@
 import CustomerModel from "../models/Customer.model.js";
 import PaymentsModal from "../models/Payments.model.js";
-import BookingModel from "../models/Bookings.model.js";
+import { ok } from "@nail-cabin/shared";
 
 export async function getDashboardStats(req, res, next) {
   try {
@@ -11,13 +11,13 @@ export async function getDashboardStats(req, res, next) {
     const startOfThisMonth = new Date(
       new Date().getFullYear(),
       new Date().getMonth(),
-      1
+      1,
     ).getTime();
 
     const startOfLastMonth = new Date(
       new Date().getFullYear(),
       new Date().getMonth() - 1,
-      1
+      1,
     ).getTime();
 
     const endOfLastMonth = startOfThisMonth;
@@ -85,20 +85,19 @@ export async function getDashboardStats(req, res, next) {
 
     const formatCurrency = (value) => "₹ " + value.toLocaleString("en-IN");
 
-    res.send({
-      success: true,
-      data: [
+    res.send(
+      ok([
         { label: "Total Customers", value: totalCustomers.toLocaleString() },
         { label: "Total Earnings", value: formatCurrency(totalEarnings) },
         { label: "Today's Revenue", value: formatCurrency(todayRevenue) },
         {
           label: "Monthly Growth",
           value: `${growthPercentage >= 0 ? "+" : ""}${growthPercentage.toFixed(
-            1
+            1,
           )}% (${formatCurrency(thisMonthRevenue)})`,
         },
-      ],
-    });
+      ]),
+    );
   } catch (error) {
     next(error);
   }
@@ -168,7 +167,7 @@ export async function getEarningsTrend(req, res, next) {
       });
     }
 
-    res.send({ success: true, data: result });
+    res.send(ok(result));
   } catch (error) {
     next(error);
   }

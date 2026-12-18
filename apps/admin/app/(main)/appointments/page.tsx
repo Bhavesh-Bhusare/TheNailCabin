@@ -49,7 +49,7 @@ export default function AppointmentsPage() {
     queryKey: ["all-bookings"],
     queryFn: async () => {
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/getallbookings`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bookings/getallbookings`,
       );
       return res.data.data;
     },
@@ -87,7 +87,7 @@ export default function AppointmentsPage() {
         accessorFn: (row) =>
           `${format(
             parse(row.startTime, "HH:mm", new Date()),
-            "hh:mm a"
+            "hh:mm a",
           )} - ${format(parse(row.endTime, "HH:mm", new Date()), "hh:mm a")}`,
       },
       {
@@ -96,7 +96,7 @@ export default function AppointmentsPage() {
         cell: ({ row }) => (
           <div
             className={`inline-flex items-center gap-2 rounded-full border px-3 p-1 text-sm font-medium ${getStatusBadge(
-              row.original.bookingStatus
+              row.original.bookingStatus,
             )}`}
           >
             {row.original.bookingStatus.toUpperCase()}
@@ -127,7 +127,7 @@ export default function AppointmentsPage() {
         ),
       },
     ],
-    [router]
+    [router],
   );
 
   const table = useReactTable({
@@ -232,7 +232,7 @@ export default function AppointmentsPage() {
 
 /* ===================== Components ===================== */
 
-function StatCard({ title, value }: { title: string; value: any }) {
+function StatCard({ title, value }: { title: string; value: React.ReactNode }) {
   return (
     <Card className="p-0">
       <CardContent className="p-5">

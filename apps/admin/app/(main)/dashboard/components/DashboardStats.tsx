@@ -20,7 +20,7 @@ export function DashboardStats() {
     queryKey: ["dashboard-stats"],
     queryFn: async () => {
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/stats/dashboard`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/stats/dashboard`,
       );
       return res.data;
     },

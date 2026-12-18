@@ -1,20 +1,37 @@
 import "dotenv/config";
 import http from "http";
 import app from "./app.js";
-import { mongoConnection } from "./config/mongo.js";
+import { mongoConnection, mongoDisconnect } from "./config/mongo.js";
+import { logger } from "./lib/logger.js";
 
+// Local / long-running entry point. On Vercel, api/index.js is used instead.
 await mongoConnection();
 
 const PORT = process.env.PORT || 3500;
-
-http.createServer(app).listen(PORT, () => {
-  console.log(`Express is live on ${PORT}`);
+const server = http.createServer(app).listen(PORT, () => {
+  logger.info(`API listening on http://localhost:${PORT}`);
 });
 
-process.on("SIGTERM", () => {
-  setTimeout(() => process.exit(0), 1000);
-});
+async function shutdown(signal) {
+  logger.info(`${signal} received, shutting down`);
+  server.close(async () => {
+    await mongoDisconnect().catch(() => {});
+    process.exit(0);
+  });
+  // Force exit if open connections keep the server alive.
+  setTimeout(() => process.exit(0), 5000).unref();
+}
 
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+// An unknown error leaves the process in an unknown state: log it and exit so
+// the process manager restarts a clean one, instead of carrying on silently.
 process.on("uncaughtException", (error) => {
-  console.log(error.message);
+  logger.fatal({ err: error }, "Uncaught exception");
+  process.exit(1);
+});
+process.on("unhandledRejection", (reason) => {
+  logger.fatal({ err: reason }, "Unhandled promise rejection");
+  process.exit(1);
 });

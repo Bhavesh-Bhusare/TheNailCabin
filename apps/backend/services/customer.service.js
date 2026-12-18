@@ -2,7 +2,7 @@ import CustomerModel from "../models/Customer.model.js";
 
 export async function findOrCreateCustomer(
   { customerName, customerMobile, customerEmail },
-  session
+  session,
 ) {
   let customer = await CustomerModel.findOne({
     customerMobile,
@@ -19,7 +19,7 @@ export async function findOrCreateCustomer(
           createdTimestamp: Date.now(),
         },
       ],
-      { session }
+      { session },
     );
   }
 

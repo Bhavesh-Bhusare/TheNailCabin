@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import { fail } from "@nail-cabin/shared";
 
 const CLIENT_IP_HEADER = "x-client-ip";
 const PROXY_SECRET_HEADER = "x-proxy-secret";
@@ -86,14 +87,17 @@ class MongoRateLimitStore {
           },
         },
       ],
-      { upsert: true, returnDocument: "after", includeResultMetadata: false }
+      { upsert: true, returnDocument: "after", includeResultMetadata: false },
     );
 
     return { totalHits: doc.hits, resetTime: doc.expiresAt };
   }
 
   async decrement(key) {
-    await this.collection.updateOne({ _id: key, hits: { $gt: 0 } }, { $inc: { hits: -1 } });
+    await this.collection.updateOne(
+      { _id: key, hits: { $gt: 0 } },
+      { $inc: { hits: -1 } },
+    );
   }
 
   async resetKey(key) {
@@ -101,7 +105,13 @@ class MongoRateLimitStore {
   }
 }
 
-function limiter({ name, windowMs, limit, key, skipSuccessfulRequests = false }) {
+function limiter({
+  name,
+  windowMs,
+  limit,
+  key,
+  skipSuccessfulRequests = false,
+}) {
   return rateLimit({
     windowMs,
     limit,
@@ -113,12 +123,11 @@ function limiter({ name, windowMs, limit, key, skipSuccessfulRequests = false })
     store: new MongoRateLimitStore(),
     keyGenerator: (req) => `${name}:${key(req)}`,
     handler: (req, res) => {
-      res.status(429).send({
-        error: {
-          status: 429,
-          message: "Too many requests. Please wait a little and try again.",
-        },
-      });
+      res
+        .status(429)
+        .send(
+          fail(429, "Too many requests. Please wait a little and try again."),
+        );
     },
   });
 }

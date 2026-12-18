@@ -1,11 +1,12 @@
 import CustomerModel from "../models/Customer.model.js";
 import { findOrCreateCustomer } from "../services/customer.service.js";
 import { HttpStatusCode } from "axios";
+import { ok } from "@nail-cabin/shared";
 
 export async function createOrGetCustomer(req, res, next) {
   try {
     const customer = await findOrCreateCustomer(req.body);
-    res.status(HttpStatusCode.Ok).send({ error: false, data: customer });
+    res.status(HttpStatusCode.Ok).send(ok(customer));
   } catch (error) {
     next(error);
   }
@@ -69,10 +70,7 @@ export async function getAllCustomers(req, res, next) {
       { $sort: { totalRevenue: -1 } },
     ]);
 
-    res.send({
-      success: true,
-      data: customers,
-    });
+    res.send(ok(customers));
   } catch (error) {
     next(error);
   }

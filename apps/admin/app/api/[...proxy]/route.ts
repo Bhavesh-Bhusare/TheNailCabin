@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import axios, { type AxiosRequestConfig } from "axios";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
+import { fail } from "@nail-cabin/shared";
 
 async function handleRequest(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -26,7 +27,7 @@ async function handleRequest(req: NextRequest) {
 
   const axiosOptions: AxiosRequestConfig = {
     method: req.method,
-    url: `${process.env.EXTERNAL_API_URL}${path}`,
+    url: `${process.env.EXTERNAL_API_URL ?? "http://127.0.0.1:3500"}${path}`,
     headers: {
       Authorization: `Bearer ${authToken?.trim()}`,
       ...(isMultipart ? {} : { "Content-Type": contentType }),
@@ -64,13 +65,8 @@ async function handleRequest(req: NextRequest) {
     console.error("Proxy Error:", error);
 
     return NextResponse.json(
-      {
-        error: {
-          status: 502,
-          message: "The API is unavailable. Please try again.",
-        },
-      },
-      { status: 502 }
+      fail(502, "The API is unavailable. Please try again."),
+      { status: 502 },
     );
   }
 }

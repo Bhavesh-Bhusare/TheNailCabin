@@ -2,7 +2,7 @@ import PaymentModel from "../models/Payments.model.js";
 
 export async function createPayment(
   { bookingId, amount, paymentMode },
-  session
+  session,
 ) {
   const [payment] = await PaymentModel.create(
     [
@@ -13,7 +13,7 @@ export async function createPayment(
         createdTimestamp: Date.now(),
       },
     ],
-    { session }
+    { session },
   );
 
   return payment;

@@ -78,21 +78,21 @@ Fixes Top-10 #1, #2 and part of #8.
 
 Fixes Top-10 #6 (partly) and audit §3, §11.
 
-- [ ] Create a monorepo at the root: `apps/backend`, `apps/web` (Frontend), `apps/admin`, `packages/shared`. Preserve Backend and Frontend git history if possible (`git subtree` or `git filter-repo --to-subdirectory-filter`); document the steps. Add Admin as new history.
+- [x] Create a monorepo at the root: `apps/backend`, `apps/web` (Frontend), `apps/admin`, `packages/shared`. Preserve Backend and Frontend git history if possible (`git subtree` or `git filter-repo --to-subdirectory-filter`); document the steps. Add Admin as new history. _(`Bhavesh-Bhusare/TheNailCabin`; all three histories kept, Admin too; `backend.zip` stripped; steps in `docs/MONOREPO_MIGRATION.md`)_
 - [x] Commit the currently uncommitted Backend work (stats controller etc.) as its own first commit. _(done in Phase 0: `ecfc90a`, pushed to `development`)_
-- [ ] `docker-compose.yml` with local MongoDB as a **replica set** (needed for transactions) + Mailpit for emails.
-- [ ] `.env.example` for every app, each variable documented. Frontend must default to the local backend, never production.
-- [ ] Remove unused env vars from apps that don't need them (reCAPTCHA in Admin, Google OAuth in Frontend).
-- [ ] Fix ESLint: flat config with `ignores` for `.next/`, `node_modules/`, `dist/`; `lint` script = `eslint .`. Add Prettier + Husky + lint-staged.
+- [x] `docker-compose.yml` with local MongoDB as a **replica set** (needed for transactions) + Mailpit for emails.
+- [x] `.env.example` for every app, each variable documented. Frontend must default to the local backend, never production. _(both proxies fall back to `http://localhost:3500`)_
+- [x] Remove unused env vars from apps that don't need them (reCAPTCHA in Admin, Google OAuth in Frontend).
+- [x] Fix ESLint: flat config with `ignores` for `.next/`, `node_modules/`, `dist/`; `lint` script = `eslint .`. Add Prettier + Husky + lint-staged. _(eslint-config-next 16; backend and shared got configs too)_
 - [x] Fix the Admin type error in `app/api/[...proxy]/route.ts` (Next 16 handler signature); make `next build` pass in both Next apps. _(done in Phase 0; both builds pass)_
-- [ ] Backend logging: replace file logging with `pino` to stdout (works on Vercel). Remove `/logs` stream.
-- [ ] Remove dead code and unused dependencies listed in audit §2 and §10 (dead `lib/auth.ts`, `proxy.ts` in Frontend, Admin copies of BookingForm/Navbar/Footer/mock.ts, 16 unused backend packages, second bcrypt lib).
-- [ ] Single connection point to Mongo (remove the duplicate connect in `server.js`/`app.js`); stop swallowing `uncaughtException`.
-- [ ] Remove `connect-timeout` (Vercel enforces its own limits) or use it with `haltOnTimedout`.
-- [ ] Consistent API response shape: `{ success: true, data }` / `{ success: false, error: { code, message } }`. Shared types in `packages/shared`.
-- [ ] `npm run seed`: schedule settings, 6 services, 30 customers, ~120 bookings across past 30 and next 14 days, payments for completed ones.
-- [ ] GitHub Actions CI: install, lint, type-check, test, build for all apps on every PR.
-- [ ] Root `README.md` skeleton (filled in Phase 8).
+- [x] Backend logging: replace file logging with `pino` to stdout (works on Vercel). Remove `/logs` stream. _(also logs why reCAPTCHA failed)_
+- [x] Remove dead code and unused dependencies listed in audit §2 and §10 (dead `lib/auth.ts`, `proxy.ts` in Frontend, Admin copies of BookingForm/Navbar/Footer/mock.ts, 16 unused backend packages, second bcrypt lib). _(16 backend packages incl. `joi-password`, `next-auth` in web, reCAPTCHA in Admin)_
+- [x] Single connection point to Mongo (remove the duplicate connect in `server.js`/`app.js`); stop swallowing `uncaughtException`.
+- [x] Remove `connect-timeout` (Vercel enforces its own limits) or use it with `haltOnTimedout`. _(removed)_
+- [x] Consistent API response shape: `{ success: true, data }` / `{ success: false, error: { code, message } }`. Shared types in `packages/shared`. _(error also carries `status`; backward-compatible)_
+- [x] `npm run seed`: schedule settings, 6 services, 30 customers, ~120 bookings across past 30 and next 14 days, payments for completed ones. _(today's data model only: schedule settings and services arrive in Phase 2; ~115 bookings)_
+- [x] GitHub Actions CI: install, lint, type-check, test, build for all apps on every PR. _(plus format check; backend tests started early (Phase 7 item))_
+- [x] Root `README.md` skeleton (filled in Phase 8).
 
 ---
 

@@ -25,14 +25,14 @@ router.post(
   "/get-available-slots",
   availabilityLimiter,
   validate(getAvailableSlotsSchema),
-  getAvailableSlots
+  getAvailableSlots,
 );
 
 router.post(
   "/create-booking",
   createBookingLimiter,
   validate(createBookingSchema),
-  createBooking
+  createBooking,
 );
 
 router.get("/getallbookings", requireAdmin, getAllBookings);
