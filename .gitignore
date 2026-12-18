@@ -1,0 +1,36 @@
+# Legacy per-app folders (old repos, kept locally until removed by hand)
+/Backend/
+/Frontend/
+/Admin/
+
+# Dependencies
+node_modules/
+
+# Environment files (only the documented examples are committed)
+.env*
+!.env.example
+
+# Build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Archives (can contain secrets)
+*.zip
+
+# Platform / editor
+.vercel/
+.DS_Store
+Thumbs.db
+.idea/
