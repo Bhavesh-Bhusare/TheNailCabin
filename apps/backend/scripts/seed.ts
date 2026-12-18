@@ -174,7 +174,7 @@ async function main() {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
 
   const existing = await BookingModel.estimatedDocumentCount();
-  if (existing > 0 && !RESET) {
+  if (existing > 0 && !RESET && !DRY_RUN) {
     throw new Error(
       `The database already has ${existing} bookings. Run \`npm run seed -- --reset\` to replace the demo data.`,
     );

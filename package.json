@@ -20,8 +20,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "seed": "npm run seed -w @nail-cabin/backend",
-    "create-admin": "npm run create-admin -w @nail-cabin/backend"
+    "seed": "npm run seed -w @nail-cabin/backend --",
+    "create-admin": "npm run create-admin -w @nail-cabin/backend --"
   },
   "devDependencies": {
     "husky": "^9.1.7",
