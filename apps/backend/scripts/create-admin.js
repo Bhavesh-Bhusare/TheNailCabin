@@ -18,26 +18,40 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
-  terminal: true,
+  terminal: Boolean(process.stdin.isTTY),
 });
+// Reading through the iterator works for typed and piped input alike
+// (rl.question drops lines that arrive before it is called).
+const lines = rl[Symbol.asyncIterator]();
 
-function ask(question) {
-  return new Promise((resolve) => rl.question(question, (a) => resolve(a.trim())));
+// While muted, characters typed in a terminal are not echoed.
+let muted = false;
+const writeToOutput = rl._writeToOutput.bind(rl);
+rl._writeToOutput = (text) => {
+  if (!muted) writeToOutput(text);
+};
+
+async function nextLine() {
+  const { value, done } = await lines.next();
+  if (done) throw new Error("Input ended before all questions were answered.");
+  return value;
+}
+
+async function ask(question) {
+  process.stdout.write(question);
+  return (await nextLine()).trim();
 }
 
 // Prompt without echoing what is typed.
-function askHidden(question) {
-  return new Promise((resolve) => {
-    const originalWrite = rl._writeToOutput;
-    rl._writeToOutput = (text) => {
-      if (text.includes(question)) originalWrite.call(rl, text);
-    };
-    rl.question(question, (answer) => {
-      rl._writeToOutput = originalWrite;
-      rl.output.write("\n");
-      resolve(answer);
-    });
-  });
+async function askHidden(question) {
+  process.stdout.write(question);
+  muted = true;
+  try {
+    return await nextLine();
+  } finally {
+    muted = false;
+    process.stdout.write("\n");
+  }
 }
 
 function databaseHost(uri) {
