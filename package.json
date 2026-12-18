@@ -1,0 +1,21 @@
+{
+  "name": "nail-cabin",
+  "private": true,
+  "description": "The Nail Cabin: slot booking site, admin panel and API (monorepo)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev:backend": "npm run dev -w @nail-cabin/backend",
+    "dev:web": "npm run dev -w @nail-cabin/web",
+    "dev:admin": "npm run dev -w @nail-cabin/admin",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

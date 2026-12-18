@@ -1,5 +1,5 @@
 {
-  "name": "the-nail-cabin",
+  "name": "@nail-cabin/backend",
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
@@ -46,5 +46,6 @@
     "mongoose": "^7.5.0",
     "morgan": "^1.10.0",
     "nanoid": "^5.1.6"
-  }
+  },
+  "private": true
 }
