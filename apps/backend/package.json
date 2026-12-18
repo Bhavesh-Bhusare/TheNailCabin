@@ -8,7 +8,8 @@
     "create-admin": "tsx scripts/create-admin.ts",
     "seed": "tsx scripts/seed.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint ."
   },
   "type": "module",
   "keywords": [],
@@ -16,14 +17,18 @@
   "license": "ISC",
   "description": "The Nail Cabin booking API (Express + MongoDB)",
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.20.8",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "mongodb-memory-server": "^10.4.3",
     "nodemon": "^3.1.11",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^3.2.7"
   },
   "dependencies": {

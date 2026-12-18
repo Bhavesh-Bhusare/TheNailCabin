@@ -3,8 +3,8 @@
   "private": true,
   "description": "The Nail Cabin: slot booking site, admin panel and API (monorepo)",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "engines": {
     "node": ">=20.9"
@@ -16,6 +16,16 @@
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky",
+    "seed": "npm run seed -w @nail-cabin/backend",
+    "create-admin": "npm run create-admin -w @nail-cabin/backend"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.3"
   }
 }
