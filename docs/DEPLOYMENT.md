@@ -24,10 +24,11 @@ Do this for each of the three projects. Start with **Admin** (least critical), t
 4. **Settings → Build and Deployment:** leave Install / Build commands on their defaults. Node.js version: **22.x**.
 5. **Settings → Environments → Production → Branch Tracking:** `main`.
 6. **Environment variables** belong to the project, not to the repository, so they stay. Check the list against the app's `.env.example`:
-   - Backend: `MONGO_URI`, `MONGO_USER`, `MONGO_PASS`, `JWT_SECRET`, `RECAPTCHA_SECRET_KEY`, `PROXY_SHARED_SECRET`, `NODE_ENV=production`
+   - Backend: `MONGO_URI`, `MONGO_USER`, `MONGO_PASS`, `JWT_SECRET`, `RECAPTCHA_SECRET_KEY`, `PROXY_SHARED_SECRET`
    - Public site: `EXTERNAL_API_URL`, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `PROXY_SHARED_SECRET`
    - Admin: `EXTERNAL_API_URL`, `NEXT_PUBLIC_API_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`
-   - Can be deleted: `COOKIE_SECRET`, `RECAPTCHA_SITE_KEY` (Backend); `RECAPTCHA_SECRET_KEY` (public site); `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` (Admin).
+   - Do **not** set `NODE_ENV` in any project: Vercel sets it, and `NODE_ENV=production` at install time skips devDependencies, which the Next.js builds need.
+   - Can be deleted: `NODE_ENV`, `COOKIE_SECRET`, `RECAPTCHA_SITE_KEY` (Backend); `RECAPTCHA_SECRET_KEY` (public site); `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` (Admin).
 
 ## First deploy: preview, then production
 
