@@ -1,5 +1,6 @@
 import https from "https";
 import querystring from "querystring";
+import { logger } from "../lib/logger.js";
 
 export const verifyCaptcha = (token) => {
   return new Promise((resolve) => {
@@ -20,15 +21,27 @@ export const verifyCaptcha = (token) => {
         },
       },
       (res) => {
-        // console.log(res);
         let data = "";
 
         res.on("data", (chunk) => (data += chunk));
         res.on("end", () => {
           try {
             const parsed = JSON.parse(data);
-            // console.log("Captcha result:", parsed);
-            resolve(parsed.success && parsed.score >= 0.5);
+            const passed = Boolean(parsed.success && parsed.score >= 0.5);
+            if (!passed) {
+              // Never log the secret or the token; Google's verdict is enough
+              // to tell a key mismatch from a low score.
+              logger.warn(
+                {
+                  score: parsed.score,
+                  action: parsed.action,
+                  hostname: parsed.hostname,
+                  errorCodes: parsed["error-codes"],
+                },
+                "reCAPTCHA verification failed"
+              );
+            }
+            resolve(passed);
           } catch {
             resolve(false);
           }
@@ -36,7 +49,10 @@ export const verifyCaptcha = (token) => {
       }
     );
 
-    req.on("error", () => resolve(false));
+    req.on("error", (err) => {
+      logger.error({ err }, "reCAPTCHA verification request failed");
+      resolve(false);
+    });
     req.write(postData);
     req.end();
   });

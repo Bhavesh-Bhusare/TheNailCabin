@@ -1,15 +1,10 @@
-import { mongoConnection } from "./config/mongo.js";
-await mongoConnection();
-
 import cors from "cors";
-import morgan from "morgan";
+import pinoHttp from "pino-http";
 import helmet from "helmet";
 import express from "express";
 import compression from "compression";
-import connectTimeout from "connect-timeout";
 
-import fs from "fs";
-
+import { logger } from "./lib/logger.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import {
@@ -41,20 +36,23 @@ app.use(cors({ credentials: true, origin: ["*"] }));
 // would trust any client-supplied X-Forwarded-For value.
 app.set("trust proxy", 1);
 
-// Logging
-if (process.env.NODE_ENV !== "production") {
-  app.use(morgan("dev"));
-}
-
+// Request logging (one JSON line per request, to stdout)
 app.use(
-  morgan("combined", {
-    stream: fs.createWriteStream("/logs", { flags: "a" }),
+  pinoHttp({
+    logger,
+    autoLogging: { ignore: (req) => req.method === "OPTIONS" },
+    customLogLevel: (req, res, err) =>
+      err || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
+    serializers: {
+      req: (req) => ({ method: req.method, url: req.url }),
+      res: (res) => ({ statusCode: res.statusCode }),
+    },
   })
 );
 
 // Routes
-app.use("/api/v1/bookings", connectTimeout("10s"), bookingRoutes);
-app.use("/api/v1/admin", connectTimeout("10s"), adminRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 // Error Handling
 app.use(notFoundHandler);

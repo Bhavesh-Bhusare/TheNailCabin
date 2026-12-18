@@ -1,39 +1,42 @@
 import mongoose from "mongoose";
+import { logger } from "../lib/logger.js";
 
 // Wrap any `$`-prefixed keys that reach a query filter in `$eq`, so request
 // data can never inject query operators. Code that needs a real operator in a
 // filter must wrap it with `mongoose.trusted()`.
 mongoose.set("sanitizeFilter", true);
 
-let cached = global.mongoose;
+// One connection per process. On Vercel a warm function reuses the module, so
+// the cached promise also prevents a new connection on every request.
+let connectionPromise = null;
 
-if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
-}
+export function mongoConnection() {
+  if (!connectionPromise) {
+    if (!process.env.MONGO_URI) throw new Error("MONGO_URI is not set");
 
-export async function mongoConnection() {
-  if (cached.conn) return cached.conn;
-
-  if (!cached.promise) {
-    console.log(" Connecting to MongoDB...");
-
-    cached.promise = mongoose
+    logger.info("Connecting to MongoDB");
+    connectionPromise = mongoose
       .connect(process.env.MONGO_URI, {
-        user: process.env.MONGO_USER,
-        pass: process.env.MONGO_PASS,
+        user: process.env.MONGO_USER || undefined,
+        pass: process.env.MONGO_PASS || undefined,
         retryWrites: true,
         w: "majority",
       })
-      .then((mongoose) => {
-        console.log(" MongoDB Connected");
-        return mongoose;
+      .then((connection) => {
+        logger.info("MongoDB connected");
+        return connection;
       })
       .catch((error) => {
-        console.error(" MongoDB Connection Error:", error.message);
+        // Allow a later request to retry instead of caching the failure.
+        connectionPromise = null;
+        logger.error({ err: error }, "MongoDB connection failed");
         throw error;
       });
   }
+  return connectionPromise;
+}
 
-  cached.conn = await cached.promise;
-  return cached.conn;
+export async function mongoDisconnect() {
+  connectionPromise = null;
+  await mongoose.disconnect();
 }

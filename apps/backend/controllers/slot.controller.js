@@ -43,7 +43,6 @@ export async function getAvailableSlots(req, res, next) {
       data: existingSlots,
     });
   } catch (error) {
-    console.error("getAvailableSlots error:", error);
     next(error);
   }
 }

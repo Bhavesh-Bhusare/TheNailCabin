@@ -75,7 +75,6 @@ export async function createBooking(req, res, next) {
       bookingId: booking._id,
     });
   } catch (error) {
-    console.log(error);
     next(error);
   }
 }
@@ -125,7 +124,6 @@ export async function getAllBookings(req, res, next) {
 export async function getBookingById(req, res, next) {
   try {
     const { bookingId } = req.params;
-    console.log(bookingId);
 
     if (!mongoose.Types.ObjectId.isValid(bookingId))
       throw new Error("Invalid booking id");

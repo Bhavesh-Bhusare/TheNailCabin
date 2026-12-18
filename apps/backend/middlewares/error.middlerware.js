@@ -16,7 +16,7 @@ export function commonErrorHandler(err, req, res, next) {
 
   if (isServerError) {
     // Full details stay in the server logs only.
-    console.error(`[${req.method}] ${req.originalUrl} ->`, err);
+    (req.log ?? console).error({ err }, "Request failed");
   }
 
   // 4xx messages are written by us (or by body-parser) and safe to show.
