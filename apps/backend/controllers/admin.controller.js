@@ -1,4 +1,4 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import httpErrors from "http-errors";
 import AdminModel from "../models/Admin.model.js";
 import { generateToken } from "../services/jwt.service.js";
