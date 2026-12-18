@@ -3,6 +3,9 @@ import { verifyCaptcha } from "../services/captcha.service.js";
 import DailySlotModel from "../models/Slots.model.js";
 import { HttpStatusCode } from "axios";
 import { createDailySlots } from "../services/slot.service.js";
+import httpErrors from "http-errors";
+import { ok } from "@nail-cabin/shared";
+import { captchaFailed } from "../lib/errors.js";
 
 export async function getAvailableSlots(req, res, next) {
   try {
@@ -11,19 +14,13 @@ export async function getAvailableSlots(req, res, next) {
     // 1️⃣ Verify captcha
     const isHuman = await verifyCaptcha(captchaToken);
     if (!isHuman) {
-      return res.status(HttpStatusCode.Forbidden).json({
-        success: false,
-        message: "Bot verification failed",
-      });
+      throw captchaFailed();
     }
 
     // 2️⃣ Validate date
     const m = moment(date, "YYYY-MM-DD", true);
     if (!m.isValid()) {
-      return res.status(HttpStatusCode.BadRequest).json({
-        success: false,
-        message: "Invalid date format",
-      });
+      throw httpErrors.BadRequest("Invalid date format");
     }
 
     const formattedDate = m.format("YYYY-MM-DD");
@@ -38,10 +35,7 @@ export async function getAvailableSlots(req, res, next) {
       existingSlots = await createDailySlots(formattedDate);
     }
 
-    return res.status(HttpStatusCode.Ok).json({
-      success: true,
-      data: existingSlots,
-    });
+    return res.status(HttpStatusCode.Ok).send(ok(existingSlots));
   } catch (error) {
     next(error);
   }

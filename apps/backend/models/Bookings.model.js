@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { BOOKING_STATUSES } from "@nail-cabin/shared";
 const { Schema } = mongoose;
 
 const BookingSchema = new Schema(
@@ -40,7 +41,7 @@ const BookingSchema = new Schema(
 
     bookingStatus: {
       type: String,
-      enum: ["confirmed", "cancelled", "completed"],
+      enum: [...BOOKING_STATUSES],
       default: "confirmed",
       index: true,
     },

@@ -2,6 +2,7 @@ import httpErrors from "http-errors";
 import { HttpStatusCode } from "axios";
 import BookingModel from "../models/Bookings.model.js";
 import PaymentsModal from "../models/Payments.model.js";
+import { PAYMENT_MODES, ok } from "@nail-cabin/shared";
 
 export async function addPayment(req, res, next) {
   try {
@@ -10,7 +11,7 @@ export async function addPayment(req, res, next) {
     if (!bookingId || !amount || !paymentMode)
       throw httpErrors.BadRequest("Missing required fields");
 
-    if (!["cash", "upi", "card"].includes(paymentMode))
+    if (!PAYMENT_MODES.includes(paymentMode))
       throw httpErrors.BadRequest("Invalid payment mode");
 
     const booking = await BookingModel.findById(bookingId);
@@ -32,11 +33,7 @@ export async function addPayment(req, res, next) {
     booking.updatedTimestamp = Date.now();
     await booking.save();
 
-    res.status(HttpStatusCode.Created).send({
-      success: true,
-      message: "Payment added and booking completed",
-      data: payment,
-    });
+    res.status(HttpStatusCode.Created).send(ok(payment));
   } catch (error) {
     next(error);
   }

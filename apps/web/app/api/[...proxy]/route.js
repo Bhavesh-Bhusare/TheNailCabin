@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fail } from "@nail-cabin/shared";
 
 /**
  * Proxy from the public site to the backend API.
@@ -15,7 +16,7 @@ const ALLOWED_ROUTES = new Set([
 const MAX_BODY_BYTES = 100 * 1024;
 
 function jsonError(status, message) {
-  return NextResponse.json({ error: { status, message } }, { status });
+  return NextResponse.json(fail(status, message), { status });
 }
 
 /** First address in X-Forwarded-For (set by Vercel's edge), else X-Real-IP. */

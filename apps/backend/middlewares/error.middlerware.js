@@ -1,5 +1,6 @@
 import httpErrors from "http-errors";
 import { HttpStatusCode } from "axios";
+import { fail } from "@nail-cabin/shared";
 
 const GENERIC_SERVER_ERROR = "Something went wrong. Please try again later.";
 
@@ -27,5 +28,5 @@ export function commonErrorHandler(err, req, res, next) {
 
   if (res.headersSent) return next(err);
 
-  res.status(status).send({ error: { status, message } });
+  res.status(status).send(fail(status, message, err?.errorCode));
 }

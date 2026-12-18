@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import { fail } from "@nail-cabin/shared";
 
 const CLIENT_IP_HEADER = "x-client-ip";
 const PROXY_SECRET_HEADER = "x-proxy-secret";
@@ -113,12 +114,9 @@ function limiter({ name, windowMs, limit, key, skipSuccessfulRequests = false })
     store: new MongoRateLimitStore(),
     keyGenerator: (req) => `${name}:${key(req)}`,
     handler: (req, res) => {
-      res.status(429).send({
-        error: {
-          status: 429,
-          message: "Too many requests. Please wait a little and try again.",
-        },
-      });
+      res
+        .status(429)
+        .send(fail(429, "Too many requests. Please wait a little and try again."));
     },
   });
 }
