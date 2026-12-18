@@ -4,18 +4,24 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
-    "create-admin": "node scripts/create-admin.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "nodemon --watch . --ext js,ts,json server.js",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "seed": "tsx scripts/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "type": "module",
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "The Nail Cabin booking API (Express + MongoDB)",
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.20.8",
     "nodemon": "^3.1.11",
-    "pino-pretty": "^13.2.0"
+    "pino-pretty": "^13.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "@nail-cabin/shared": "^0.1.0",

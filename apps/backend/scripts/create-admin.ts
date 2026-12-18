@@ -4,13 +4,14 @@
 //
 // The public API has no registration endpoint; this script is the only way to
 // add an admin. It connects with MONGO_URI / MONGO_USER / MONGO_PASS from the
-// environment (or Backend/.env), shows which database host it will write to,
+// environment (or apps/backend/.env), shows which database host it will write to,
 // and asks for confirmation before creating anything.
 import "dotenv/config";
 import readline from "node:readline";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import AdminModel from "../models/Admin.model.js";
+import { databaseHost } from "./lib/db-target.js";
 
 const MIN_PASSWORD_LENGTH = 12;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,26 +25,29 @@ const rl = readline.createInterface({
 // (rl.question drops lines that arrive before it is called).
 const lines = rl[Symbol.asyncIterator]();
 
-// While muted, characters typed in a terminal are not echoed.
+// While muted, characters typed in a terminal are not echoed. readline has no
+// public API for this; _writeToOutput is the documented-by-convention hook.
+type MutableInterface = readline.Interface & { _writeToOutput: (text: string) => void };
+const output = rl as MutableInterface;
 let muted = false;
-const writeToOutput = rl._writeToOutput.bind(rl);
-rl._writeToOutput = (text) => {
+const writeToOutput = output._writeToOutput.bind(rl);
+output._writeToOutput = (text) => {
   if (!muted) writeToOutput(text);
 };
 
-async function nextLine() {
+async function nextLine(): Promise<string> {
   const { value, done } = await lines.next();
   if (done) throw new Error("Input ended before all questions were answered.");
   return value;
 }
 
-async function ask(question) {
+async function ask(question: string) {
   process.stdout.write(question);
   return (await nextLine()).trim();
 }
 
 // Prompt without echoing what is typed.
-async function askHidden(question) {
+async function askHidden(question: string) {
   process.stdout.write(question);
   muted = true;
   try {
@@ -51,15 +55,6 @@ async function askHidden(question) {
   } finally {
     muted = false;
     process.stdout.write("\n");
-  }
-}
-
-function databaseHost(uri) {
-  try {
-    const url = new URL(uri);
-    return `${url.host}${url.pathname}`;
-  } catch {
-    return "(unparseable MONGO_URI)";
   }
 }
 
@@ -111,7 +106,7 @@ main()
     process.exitCode = 0;
   })
   .catch((error) => {
-    console.error(`Error: ${error.message}`);
+    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   })
   .finally(async () => {
