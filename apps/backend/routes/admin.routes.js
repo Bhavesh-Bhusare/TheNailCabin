@@ -1,5 +1,5 @@
 import express from "express";
-import { registerAdmin, loginAdmin } from "../controllers/admin.controller.js";
+import { loginAdmin } from "../controllers/admin.controller.js";
 import { requireAdmin } from "../middlewares/adminAuth.middleware.js";
 import {
   getDashboardStats,
@@ -9,7 +9,7 @@ import { getAllCustomers } from "../controllers/customer.controller.js";
 
 const router = express.Router();
 
-router.post("/register", registerAdmin);
+// Admins are created only with `npm run create-admin` (scripts/create-admin.js).
 router.post("/login", loginAdmin);
 
 router.get("/stats/dashboard", requireAdmin, getDashboardStats);
