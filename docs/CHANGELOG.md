@@ -20,7 +20,7 @@ Branch: `upgrade/phase-1-tooling` in the new monorepo `Bhavesh-Bhusare/TheNailCa
 - Bot-check failures are `403 CAPTCHA_FAILED` on both public endpoints (create-booking returned 400).
 - Logging with pino to stdout (no more file at the drive root); reCAPTCHA failures log Google's reason, never the secret.
 - One MongoDB connection, retried after a failure; crashes exit instead of being swallowed; graceful shutdown.
-- Removed `connect-timeout` and 16 unused packages. Known vulnerabilities: 4 → 2 (mongoose 7 → 9 in Phase 2).
+- Removed `connect-timeout`, `nodemon` (now `node --watch`) and 16 unused packages. Known vulnerabilities in the whole repo, dev tools included: 2 (mongoose 7 → 9 in Phase 2).
 - TypeScript tooling (`tsx`, strict `tsconfig`); `create-admin` and `seed` are TypeScript.
 - Tests: Vitest + supertest + in-memory MongoDB replica set: 18 tests (Phase 0 security checks + booking flow).
 
