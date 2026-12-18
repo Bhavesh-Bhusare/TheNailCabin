@@ -1,8 +1,12 @@
 # Dependencies
 node_modules/
 
-# Environment variables
-.env
+# Environment variables (keep only the documented example)
+.env*
+!.env.example
+
+# Archives (never commit bundles of the project, they can contain secrets)
+*.zip
 
 # Logs
 logs/

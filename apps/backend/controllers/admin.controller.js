@@ -1,36 +1,7 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import httpErrors from "http-errors";
-import { HttpStatusCode } from "axios";
 import AdminModel from "../models/Admin.model.js";
 import { generateToken } from "../services/jwt.service.js";
-
-// Register Admin (run once manually)
-export async function registerAdmin(req, res, next) {
-  try {
-    const { name, email, password } = req.body;
-
-    if (!name || !email || !password)
-      throw httpErrors.BadRequest("Missing required fields");
-
-    const existing = await AdminModel.findOne({ email });
-    if (existing) throw httpErrors.Conflict("Admin already exists");
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const admin = await AdminModel.create({
-      name,
-      email,
-      password: hashedPassword,
-    });
-
-    res.status(HttpStatusCode.Created).send({
-      success: true,
-      message: "Admin created",
-    });
-  } catch (error) {
-    next(error);
-  }
-}
 
 // Login
 export async function loginAdmin(req, res, next) {

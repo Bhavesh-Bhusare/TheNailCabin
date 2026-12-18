@@ -1,20 +1,32 @@
 import httpErrors from "http-errors";
 import jwt from "jsonwebtoken";
+import AdminModel from "../models/Admin.model.js";
 
-export function requireAdmin(req, res, next) {
+export async function requireAdmin(req, res, next) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith("Bearer "))
+    return next(httpErrors.Unauthorized("Token missing"));
+
+  let decoded;
   try {
-    const auth = req.headers.authorization;
+    decoded = jwt.verify(auth.slice("Bearer ".length).trim(), process.env.JWT_SECRET);
+  } catch {
+    return next(httpErrors.Unauthorized("Invalid or expired token"));
+  }
 
-    if (!auth || !auth.startsWith("Bearer "))
-      throw httpErrors.Unauthorized("Token missing");
+  try {
+    // A valid signature is not enough: the admin must still exist and be active,
+    // so deleting or deactivating an account revokes its tokens immediately.
+    const admin = await AdminModel.findById(decoded.adminId)
+      .select("_id email isActive")
+      .lean();
 
-    const token = auth.split(" ")[1];
+    if (!admin || admin.isActive === false)
+      return next(httpErrors.Unauthorized("Invalid or expired token"));
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.admin = decoded;
+    req.admin = { adminId: String(admin._id), email: admin.email };
     next();
   } catch (error) {
-    next(httpErrors.Unauthorized("Invalid or expired token"));
+    next(error);
   }
 }

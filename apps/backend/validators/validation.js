@@ -1,5 +1,12 @@
 import Joi from "joi";
 
+// Validate Admin Login API: both fields must be plain strings, so query
+// operator objects such as {"$ne": null} are rejected before reaching Mongo.
+export const loginSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+  password: Joi.string().min(1).max(128).required(),
+});
+
 // Validate Get Available Slots API
 export const getAvailableSlotsSchema = Joi.object({
   date: Joi.string()

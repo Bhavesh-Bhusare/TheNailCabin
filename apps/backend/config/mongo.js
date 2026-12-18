@@ -1,5 +1,10 @@
 import mongoose from "mongoose";
 
+// Wrap any `$`-prefixed keys that reach a query filter in `$eq`, so request
+// data can never inject query operators. Code that needs a real operator in a
+// filter must wrap it with `mongoose.trusted()`.
+mongoose.set("sanitizeFilter", true);
+
 let cached = global.mongoose;
 
 if (!cached) {
