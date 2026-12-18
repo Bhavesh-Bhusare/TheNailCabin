@@ -6,14 +6,12 @@ import morgan from "morgan";
 import helmet from "helmet";
 import express from "express";
 import compression from "compression";
-import cookieParser from "cookie-parser";
 import connectTimeout from "connect-timeout";
 
 import fs from "fs";
 
 import bookingRoutes from "./routes/booking.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
-import JWTMiddleware from "./middlewares/jwt.middlerware.js";
 import {
   notFoundHandler,
   commonErrorHandler,
@@ -34,16 +32,14 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "512mb" }));
-app.use(express.urlencoded({ extended: true, limit: "512mb" }));
-app.use(cookieParser("the-nail-cabin"));
+// Payloads are small JSON objects; anything larger is rejected with 413.
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 app.use(cors({ credentials: true, origin: ["*"] }));
-app.set("trust proxy", true);
-
-// JWT Middleware
-const jwtMiddleware = new JWTMiddleware();
-app.use(jwtMiddleware.parserJWTPayload);
+// Exactly one proxy hop (Vercel's edge) sits in front of the app. `true`
+// would trust any client-supplied X-Forwarded-For value.
+app.set("trust proxy", 1);
 
 // Logging
 if (process.env.NODE_ENV !== "production") {

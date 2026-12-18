@@ -14,16 +14,26 @@ import {
 } from "../validators/validation.js";
 import { requireAdmin } from "../middlewares/adminAuth.middleware.js";
 import { addPayment } from "../controllers/payment.controller.js";
+import {
+  availabilityLimiter,
+  createBookingLimiter,
+} from "../middlewares/rateLimit.middleware.js";
 
 const router = express.Router();
 
 router.post(
   "/get-available-slots",
+  availabilityLimiter,
   validate(getAvailableSlotsSchema),
   getAvailableSlots
 );
 
-router.post("/create-booking", validate(createBookingSchema), createBooking);
+router.post(
+  "/create-booking",
+  createBookingLimiter,
+  validate(createBookingSchema),
+  createBooking
+);
 
 router.get("/getallbookings", requireAdmin, getAllBookings);
 
